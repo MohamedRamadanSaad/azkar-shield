@@ -120,6 +120,10 @@ export interface AlarmItem {
   readonly quiet?: 'buzz';
   /** A sound of res/raw to play when the source cannot be (a clip whose file is gone). */
   readonly fallback?: string;
+  /** As quiet as a notification: its volume, and silent with the phone. */
+  readonly soft?: true;
+  /** The word on the button that stops it. */
+  readonly stop?: string;
 }
 
 /** One adhan at which the adhan screen comes up by itself. */

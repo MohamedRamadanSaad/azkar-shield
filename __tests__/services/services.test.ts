@@ -158,8 +158,7 @@ describe('notifications service', () => {
     const now = new Date(2026, 10, 19, 13);
     const first = reschedule(DEFAULT_SETTINGS, now, api as never, 'android', sink);
     await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    await new Promise((go) => setImmediate(go));
     expect(sink.schedule).toHaveBeenCalledTimes(1);
     const second = reschedule(tobar, now, api as never, 'android', sink);
     const third = reschedule({ ...DEFAULT_SETTINGS, language: 'en' }, now, api as never, 'android', sink);
@@ -182,6 +181,24 @@ describe('notifications service', () => {
     expect([adhans[0].kept, adhans.at(-1)!.kept, g.service]).toEqual([true, false, false]);
     expect(adhans[0]).toMatchObject({ channel: 'adhan_mulla_still', link: expect.stringMatching(/^muslimshield:\/\/adhan\//), line: expect.stringMatching(/، /) });
     expect(JSON.stringify(g).length).toBeLessThan(400_000);
+  });
+
+  it('plays every adhan itself, so another notification does not cut it, where the phone allows it (Mohamed, 2 Jan 2027)', async () => {
+    const now = new Date(2026, 11, 26, 16);
+    const plan = async (granted: boolean) => {
+      const api = { ...fakeApi(), getExactAlarmPermissionsAsync: async () => ({ granted }) };
+      const sink = { schedule: jest.fn(), scheduleNudges: jest.fn(), scheduleAlarms: jest.fn(), setGuard: jest.fn() };
+      await reschedule(DEFAULT_SETTINGS, now, api as never, 'android', sink);
+      const isha = (api.scheduleNotificationAsync.mock.calls as unknown as [{ identifier: string; content: { sound: unknown }; trigger: { channelId: string } }][]).map(([x]) => x).find((x) => x.identifier.endsWith(':isha'))!;
+      return { isha, item: sink.scheduleAlarms.mock.calls[0][0].find((x: { id: string }) => x.id === isha.identifier), guard: sink.setGuard.mock.calls[0][0].items.find((x: { id: string }) => x.id === isha.identifier) };
+    };
+    const own = await plan(true);
+    expect([own.isha.content.sound, own.isha.trigger.channelId, own.guard.channel]).toEqual([false, 'adhan_quiet_still', 'adhan_quiet_still']);
+    // Whole, and as quiet as its notification would be.
+    expect(own.item).toMatchObject({ kind: 'raw', source: 'adhan_mulla', seconds: 0, open: 'adhan', prayer: 'isha', soft: true });
+    expect(own.guard.sound).toEqual(own.item);
+    const not = await plan(false);
+    expect([not.isha.trigger.channelId, not.guard.channel, not.item, not.guard.sound]).toEqual(['adhan_mulla_still', 'adhan_mulla_still', undefined, undefined]);
   });
 
   it('gives the guard the sound the app plays itself, and a pre-alarm as a sound alone', () => {

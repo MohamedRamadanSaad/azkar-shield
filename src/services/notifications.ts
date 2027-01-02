@@ -17,7 +17,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { ANDROID_SOUND_FILES, androidSoundFile, iosSoundFile, soundBase } from '../data/muezzins';
 import { muezzinOf } from '../domain/adhanSound';
-import { adhanScreenItems, alarmItems, customAdhan, nudgesAt, planNotifications, reminderSound, type AlarmPlan, type Nudge, type PlannedNotification } from '../domain/notificationPlan';
+import { adhanScreenItems, alarmItems, appPlays, byApp, nudgesAt, planNotifications, reminderSound, type AlarmPlan, type Nudge, type PlannedNotification } from '../domain/notificationPlan';
 import { SUNNAH_HADITH, type SunnahKey } from '../domain/sunnah';
 import { LETTER_ALERT } from '../domain/letters';
 import { silentWindows, type SilentWindow } from '../domain/silence';
@@ -39,7 +39,7 @@ export const CHANNELS = {
   azkarQuiet: 'azkar_quiet',
   /** Sunrise as a vibration only: the notification is silent and still, the helper vibrates. */
   vibrateOnly: 'sunrise_quiet',
-  /** The adhan when the app plays the sound itself (the user's file, or cut short): the notification stays quiet. */
+  /** The adhan, whose sound the app plays itself (notificationPlan appPlays): the notification stays quiet. */
   adhanQuiet: 'adhan_quiet',
   adhanQuietStill: 'adhan_quiet_still',
   /** «طالب العلم»: a quiet reminder, no sound and no vibration (islamic-reviewer: it may come during a prayer). */
@@ -76,7 +76,7 @@ type NotificationsApi = Pick<
   | 'getAllScheduledNotificationsAsync'
   | 'scheduleNotificationAsync'
 > &
-  Partial<Pick<typeof Notifications, 'setNotificationCategoryAsync' | 'deleteNotificationChannelAsync'>>;
+  Partial<Pick<typeof Notifications, 'setNotificationCategoryAsync' | 'deleteNotificationChannelAsync' | 'getExactAlarmPermissionsAsync'>>;
 
 type ExactAlarmApi = Pick<typeof Notifications, 'getExactAlarmPermissionsAsync' | 'requestExactAlarmPermissionsAsync'>;
 
@@ -137,14 +137,14 @@ export async function ensureChannels(api: NotificationsApi = Notifications, os: 
     enableVibrate: false,
   });
   await api.setNotificationChannelAsync(CHANNELS.adhanQuiet, {
-    name: 'الأذان بصوت من اختيارك',
+    name: 'الأذان باهتزاز',
     importance: Notifications.AndroidImportance.MAX,
     sound: null,
     enableVibrate: true,
     vibrationPattern: VIBRATION_PATTERN,
   });
   await api.setNotificationChannelAsync(CHANNELS.adhanQuietStill, {
-    name: 'الأذان بصوت من اختيارك بلا اهتزاز',
+    name: 'الأذان',
     importance: Notifications.AndroidImportance.MAX,
     sound: null,
     enableVibrate: false,
@@ -197,7 +197,7 @@ export function vibrates(p: PlannedNotification, settings: Settings): boolean {
  * (vibrationTimes). The vibrating channels stay defined for phones that still hold them.
  */
 export function channelFor(p: PlannedNotification, settings: Settings): string {
-  if (p.kind === 'adhan' && customAdhan(settings, p.prayer)) return CHANNELS.adhanQuietStill;
+  if (appPlays(p, settings)) return CHANNELS.adhanQuietStill;
   if (p.kind === 'adhan') return soundBase(muezzinOf(settings, p.prayer), p.prayer, 'adhan') + STILL;
   if (p.kind === 'notify') return soundBase(muezzinOf(settings, p.prayer), p.prayer, 'short') + STILL;
   if (p.kind === 'sunrise-notify') return soundBase(settings.muezzin, undefined, 'short') + STILL;
@@ -224,7 +224,7 @@ export function vibrationTimes(plan: readonly PlannedNotification[], settings: S
 
 export function soundFor(p: PlannedNotification, settings: Settings, os: OS): string | false {
   if (p.kind === 'sunrise-vibrate' || p.kind === 'talib' || p.kind === 'talib-quiz' || p.kind === 'rawatib') return false;
-  if (p.kind === 'adhan' && customAdhan(settings, p.prayer)) return false;
+  if (appPlays(p, settings)) return false;
   // iOS has no alarm service: the reminder keeps the phone's own sound there.
   if (os === 'android' && reminderSound(p, settings)) return false;
   if (p.kind !== 'adhan' && p.kind !== 'notify' && p.kind !== 'sunrise-notify') return 'default';
@@ -277,9 +277,9 @@ export function isPrayerAlert(p: PlannedNotification): boolean {
  * denies it by default to new installs); the home screen and settings ask.
  * USE_EXACT_ALARM is not used: Google Play keeps it for alarm-clock apps.
  */
-export async function exactAlarmsAllowed(api: ExactAlarmApi = Notifications): Promise<boolean> {
+export async function exactAlarmsAllowed(api: Partial<Pick<ExactAlarmApi, 'getExactAlarmPermissionsAsync'>> = Notifications): Promise<boolean> {
   try {
-    return (await api.getExactAlarmPermissionsAsync()).granted;
+    return (await api.getExactAlarmPermissionsAsync?.())?.granted ?? true;
   } catch {
     return true;
   }
@@ -323,13 +323,14 @@ const SOUND_ALONE: readonly PlannedNotification['kind'][] = ['pre', 'iqama'];
 /**
  * Every alert of the coming two months, for the guard (AdhanGuard.kt; Mohamed, 26 Dec: «أحيانا الأذان
  * بيأذن وأحيانا لا»): the schedule holds about a week, so whoever did not open the app for longer had
- * no adhan. `kept` are those the schedule holds too.
+ * no adhan. `kept` are those the schedule holds too; `own`: the app plays the adhans itself.
  */
-export function guardList(now: Date, settings: Settings, kept: readonly PlannedNotification[]): AdhanGuardList {
+export function guardList(now: Date, settings: Settings, kept: readonly PlannedNotification[], own = false): AdhanGuardList {
   const t = STRINGS[settings.language];
   const f = fmt(settings.language);
   const held = new Set(kept.map((p) => p.id));
-  const plan = planNotifications(now, settings, GUARD_DAYS, Infinity).filter((p) => GUARDED.includes(p.kind));
+  const all = planNotifications(now, settings, GUARD_DAYS, Infinity).filter((p) => GUARDED.includes(p.kind));
+  const plan = own ? byApp(all) : all;
   const sounds = new Map(alarmItems(plan, settings).map((x) => [x.id, x]));
   const screens = new Map(adhanScreenItems(plan, settings, t.settings.adhanScreen).map((x) => [x.at, x]));
   return {
@@ -408,9 +409,11 @@ async function write(
   os: OS = Platform.OS,
   vibration: VibrationSink = prayerVibration,
 ): Promise<number> {
-  const plan = planNotifications(now, settings);
+  // Without the exact-alarm permission Android 12 and later lets no app begin to play from the background.
+  const own = os === 'android' && (await exactAlarmsAllowed(api));
+  const plan = own ? byApp(planNotifications(now, settings)) : planNotifications(now, settings);
   // First, and in one step: whatever cuts the rest short, no adhan is lost.
-  if (os === 'android') vibration.setGuard?.(guardList(now, settings, plan));
+  if (os === 'android') vibration.setGuard?.(guardList(now, settings, plan, own));
   if (os === 'android') {
     vibration.schedule(vibrationTimes(plan, settings));
     vibration.nudgeTexts?.(STRINGS[settings.language].settings.azkarNudgeRunning);

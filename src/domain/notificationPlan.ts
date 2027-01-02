@@ -67,6 +67,8 @@ export interface PlannedNotification {
   readonly programme?: string;
   /** The second and later programmes at one prayer (PROGRAMMES_AHEAD). */
   readonly extra?: boolean;
+  /** The app plays this adhan itself (byApp). */
+  readonly byApp?: true;
   /** The regular sunnah notification: which line it carries (Dhuhr on a Friday is the Friday line). */
   readonly sunnah?: SunnahKey;
 }
@@ -253,9 +255,26 @@ export interface AlarmPlan {
   readonly quiet?: 'buzz';
   /** A clip whose file is gone from the phone: this sound of the app's plays in its place, so no alarm is mute. */
   readonly fallback?: string;
+  /** As quiet as its notification would be: the notifications' volume, and silent with the phone. */
+  readonly soft?: true;
+  /** The word on the button that stops it, in the app's language. */
+  readonly stop?: string;
 }
 
-/** Whether the adhan is played by the app rather than by its notification: a file of the user's, or cut short. */
+/**
+ * Android has one sound for all notifications: any that arrives cuts an adhan that is the sound of its own (Mohamed, 2 Jan
+ * 2027). So the app plays every adhan itself, where the phone lets it begin on time.
+ */
+export function byApp(plan: readonly PlannedNotification[]): PlannedNotification[] {
+  return plan.map((p) => (p.kind === 'adhan' ? { ...p, byApp: true } : p));
+}
+
+/** Whether this adhan is played by the app, its notification staying quiet. */
+export function appPlays(p: Pick<PlannedNotification, 'kind' | 'prayer' | 'byApp'>, settings: Settings): boolean {
+  return p.kind === 'adhan' && (p.byApp === true || customAdhan(settings, p.prayer));
+}
+
+/** An adhan no notification can play: a file of the user's, or cut short. */
 export function customAdhan(settings: Settings, prayer: PrayerId | undefined): boolean {
   return adhanOf(settings, prayer).kind === 'file' || settings.adhanSeconds > 0;
 }
@@ -266,12 +285,12 @@ export function reminderSound(p: Pick<PlannedNotification, 'kind'>, settings: Se
 }
 
 /**
- * The sounds the app plays itself: every pre-prayer alarm, the adhan when it is the user's own file
- * or must stop after some minutes (a notification channel can do neither), and an azkar reminder
+ * The sounds the app plays itself: every pre-prayer alarm, the adhan (appPlays), and an azkar reminder
  * with a chosen clip.
  */
 export function alarmItems(plan: readonly PlannedNotification[], settings: Settings): AlarmPlan[] {
   const items: AlarmPlan[] = [];
+  const stop = strings(settings.language ?? 'ar').adhanScreen.stop;
   const adhanSound = (prayer: PrayerId | undefined): Pick<AlarmPlan, 'kind' | 'source'> => {
     const a = adhanOf(settings, prayer);
     return a.kind === 'file' ? { kind: 'uri', source: a.file.uri } : { kind: 'raw', source: soundBase(a.muezzin, prayer, 'adhan') };
@@ -292,8 +311,8 @@ export function alarmItems(plan: readonly PlannedNotification[], settings: Setti
       items.push({ id: p.id, at: p.at.getTime(), ...sound, seconds: pre.sound === 'suggested' ? 0 : pre.seconds, title: p.title, body: p.body });
     } else if (p.kind === 'iqama') {
       items.push({ id: p.id, at: p.at.getTime(), kind: 'raw', source: '', seconds: 0, title: p.title, body: p.body, quiet: 'buzz' });
-    } else if (p.kind === 'adhan' && customAdhan(settings, p.prayer)) {
-      items.push({ id: p.id, at: p.at.getTime(), ...adhanSound(p.prayer), seconds: settings.adhanSeconds, title: p.title, body: p.body, open: 'adhan', prayer: p.prayer });
+    } else if (appPlays(p, settings)) {
+      items.push({ id: p.id, at: p.at.getTime(), ...adhanSound(p.prayer), seconds: settings.adhanSeconds, title: p.title, body: p.body, open: 'adhan', prayer: p.prayer, stop, ...(customAdhan(settings, p.prayer) ? {} : { soft: true as const }) });
     } else {
       const a = reminderSound(p, settings);
       if (a) items.push({ id: p.id, at: p.at.getTime(), ...orTakbir(a), seconds: 0, title: p.title, body: p.body, open: 'azkar' });

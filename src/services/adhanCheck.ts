@@ -1,11 +1,12 @@
 /**
  * «فحص الأذان» (Mohamed, 2 Dec: another adhan app's notification showed and ours did not).
  * Everything on the phone that can stop the adhan notification, checked in one go, and a
- * test that posts the next adhan in a few seconds through the same channel and sound.
+ * test that gives the next adhan in a few seconds the way the real one comes.
  */
 import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 import { prayerVibration } from '../../modules/prayer-vibration';
-import { adhanScreenItems, planNotifications, type PlannedNotification } from '../domain/notificationPlan';
+import { adhanScreenItems, alarmItems, byApp, planNotifications, type PlannedNotification } from '../domain/notificationPlan';
 import { STRINGS } from '../i18n/strings';
 import type { PrayerId, Settings } from '../domain/types';
 import { channelFor, exactAlarmsAllowed, isPrayerAlert, toRequest } from './notifications';
@@ -62,17 +63,23 @@ export const adhanOk = (c: AdhanCheck) => c.notifications && c.exact && !!c.chan
 export async function testAdhan(
   settings: Settings,
   now: Date = new Date(),
-  api: Pick<typeof Notifications, 'scheduleNotificationAsync'> = Notifications,
+  api: Pick<typeof Notifications, 'scheduleNotificationAsync' | 'getExactAlarmPermissionsAsync'> = Notifications,
   seconds = 5,
-  screen: Pick<typeof prayerVibration, 'testAdhanScreen'> = prayerVibration,
+  native: Pick<typeof prayerVibration, 'testAdhanScreen' | 'scheduleAlarms'> = prayerVibration,
+  os: typeof Platform.OS = Platform.OS,
 ): Promise<boolean> {
   const next = nextAlert(settings, now);
   if (!next) return false;
   const at = new Date(now.getTime() + seconds * 1000);
-  await api.scheduleNotificationAsync(toRequest({ ...next, id: 'adhan-test', at }, settings));
+  const own = os === 'android' && (await exactAlarmsAllowed(api));
+  const given = (plan: PlannedNotification[]) => (own ? byApp(plan) : plan);
+  const [test] = given([{ ...next, id: 'adhan-test', at }]);
+  await api.scheduleNotificationAsync(toRequest(test, settings, os));
+  // With the alarms already set, which the phone takes as one list.
+  if (os === 'android') native.scheduleAlarms(alarmItems([test, ...given(planNotifications(now, settings))], settings));
   // «إظهار شاشة الأذان» on: the test brings the adhan screen up too, the way the real adhan does
   // (Mohamed, 14 Dec: the test showed only the notification).
   const [item] = adhanScreenItems([{ ...next, at }], settings, STRINGS[settings.language].settings.adhanScreen);
-  if (item) screen.testAdhanScreen(item);
+  if (item) native.testAdhanScreen(item);
   return true;
 }

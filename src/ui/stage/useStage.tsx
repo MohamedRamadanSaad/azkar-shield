@@ -1,6 +1,6 @@
 /**
  * «الإعلان المتحرك» on home: whether there is something to bring, his walk for it, and the line that stays after him. He comes as
- * an article or a reminder of the bell comes, and then every hour until it is opened (Mohamed, 2 Jan 2027). A reminder leaves no
+ * an article or a reminder of the bell comes, and then every while, as he set it on the site, until it is opened (Mohamed, 2 Jan 2027). A reminder leaves no
  * line behind it: it has its place in the bell.
  *
  * While he walks the page is moved down by the phone alone, and nothing of it is laid out again. Away from home and back, or where
@@ -79,7 +79,7 @@ export function useStage(p: { now: Date; home: boolean; busy: boolean; rtl: bool
     return waiting.length ? { ids: waiting.map((x) => `b:${x.key}`), title: bell, text: told, said: null, stays: false, open: 'bell' as const } : null;
   }, [allowed, s, unread, reminders, article, bell]);
   const names = what?.ids.join('|') ?? '';
-  const came = !!what && isTold(staged, what.ids, s.times, p.now, opening);
+  const came = !!what && isTold(staged, what.ids, s, p.now, opening);
 
   const slot = useRef<HostInstance>(null);
   const root = useRef<HostInstance>(null);

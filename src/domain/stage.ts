@@ -23,14 +23,16 @@ export interface StageParts {
   readonly line: boolean;
   readonly walk: Pace;
   readonly pace: Pace;
-  /** As each thing comes, and then every hour until it is opened (Mohamed, 2 Jan 2027), once a day, or at each opening. */
+  /** As each thing comes, and then again every while until it is opened (Mohamed, 2 Jan 2027), once a day, or at each opening. */
   readonly times: 'hour' | 'daily' | 'open';
+  /** That while, in minutes, as he set it on the site. */
+  readonly every: number;
   /** Pictures of his own in place of the drawing, by their numbers on the site. */
   readonly walking: number | null;
   readonly standing: number | null;
 }
 export const NO_STAGE: StageParts = {
-  on: false, test: true, source: 'letter', title: '', text: '', link: null, bell: true, mail: true, spread: true, line: true, walk: 'usual', pace: 'usual', times: 'hour', walking: null, standing: null,
+  on: false, test: true, source: 'letter', title: '', text: '', link: null, bell: true, mail: true, spread: true, line: true, walk: 'usual', pace: 'usual', times: 'hour', every: 60, walking: null, standing: null,
 };
 /** Until the site says anything of him, he walks: nobody has to turn him on. */
 export const USUAL_STAGE: StageParts = { ...NO_STAGE, on: true, test: false };
@@ -65,16 +67,16 @@ export function cleanStage(x: unknown): StageParts {
     walk: pace(s.walk),
     pace: pace(s.pace),
     times: s.times === 'open' || s.times === 'hour' ? s.times : 'daily',
+    every: typeof s.every === 'number' && Number.isInteger(s.every) && s.every >= 1 && s.every <= 1440 ? s.every : NO_STAGE.every,
     walking: picture(s.walking),
     standing: picture(s.standing),
   };
 }
 
-const HOUR = 3600_000;
 /** What he last came with: when, in which opening of the app, and each thing by its name. Kept on the phone as it is written. */
 export const tell = (ids: readonly string[], now: Date, opening: string): string => JSON.stringify({ at: now.getTime(), opening, ids });
 /** Whether he has told all of these already, as often as he is asked to. One that is new is told at once. */
-export function isTold(kept: string, ids: readonly string[], times: StageParts['times'], now: Date, opening: string): boolean {
+export function isTold(kept: string, ids: readonly string[], { times, every }: Pick<StageParts, 'times' | 'every'>, now: Date, opening: string): boolean {
   let was: unknown;
   try {
     was = JSON.parse(kept || 'null');
@@ -84,7 +86,7 @@ export function isTold(kept: string, ids: readonly string[], times: StageParts['
   const { at, ids: told, opening: then } = (was ?? {}) as { readonly at?: unknown; readonly ids?: unknown; readonly opening?: unknown };
   if (typeof at !== 'number' || !Array.isArray(told)) return false;
   if (!ids.every((id) => told.includes(id))) return false;
-  return times === 'open' ? then === opening : times === 'daily' ? dateKey(new Date(at)) === dateKey(now) : Math.abs(now.getTime() - at) < HOUR;
+  return times === 'open' ? then === opening : times === 'daily' ? dateKey(new Date(at)) === dateKey(now) : Math.abs(now.getTime() - at) < every * 60_000;
 }
 
 /** A value through the walk: the moments, in milliseconds, and what it is at each. */
