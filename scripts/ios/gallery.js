@@ -20,7 +20,24 @@ globalThis.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
 const { Alert, Settings } = require('react-native');
 // A page that fails says why in its picture.
 global.ErrorUtils.setGlobalHandler((e) => Alert.alert('خطأ', `${e && e.message}\n${String((e && e.stack) || '').slice(0, 600)}`));
-const shot = String(Settings.get('shot') || 'home');
+// «-why…»: what a page's first tile is given and where it stands, said over its picture.
+const asked = String(Settings.get('shot') || 'home');
+const shot = asked.replace(/-why.*$/, '');
+if (asked !== shot)
+  setTimeout(() => {
+    const out = [];
+    const see = (id) => {
+      const f = find(id);
+      if (!f) return void out.push(`${id}: none`);
+      const h = hostDown(f);
+      const st = require('react-native').StyleSheet.flatten(h.memoizedProps.style) || {};
+      out.push(`${id} <${h.type}> op=${JSON.stringify(st.opacity ?? h.memoizedProps.opacity)} tr=${JSON.stringify(st.transform)} key=${f.key}`);
+      const me = publicOf(h);
+      if (me) me.measureInWindow((x, y, w, hh) => out.push(`${id} at ${[x, y, w, hh].map(Math.round)}`));
+    };
+    ['more-sheet-layer', 'more-sheet', 'more-sheet-list', 'more-section-reading', 'more-tile-hisn', 'more-hisn'].forEach(see);
+    setTimeout(() => Alert.alert('why', out.join('\n')), 500);
+  }, 7000);
 
 const find = (id) => {
   const walk = (f) => {
