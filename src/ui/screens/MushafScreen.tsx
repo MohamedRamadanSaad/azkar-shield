@@ -46,8 +46,6 @@ import { useAyahRules, useFootRoom, useRecitationFollow, useReportFullScreen, us
 import { ARABIC_TEXT, ayahMark, suraName } from '../quranUi';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { LoadingMark } from '../heavy';
-import { MushafString } from '../decor/DecorStrip';
-import { useDecorNow } from '../decor/useDecor';
 import { useUi } from '../useUi';
 import { useScreenSize } from '../useScreen';
 
@@ -96,8 +94,7 @@ const NO_TINTS = { selected: null, playing: null, marks: new Set<number>(), rang
 
 /** Saves the page left: Hafs's in quran.page, another riwaya's in its own place. */
 export function MushafScreen({ page: openPage, at, mark, portion, onBack, onIndex, recite, listen: openWithListen, tasmee: openTasmeeAt, onFull }: Props) {
-  const { settings, updateSettings, quran, wirdDayNow, now } = useApp();
-  const decorNow = useDecorNow(settings.decor, now);
+  const { settings, updateSettings, quran, wirdDayNow } = useApp();
   const { t, tokens, rtl, lang, f } = useUi();
   const q = settings.quran;
   const [night, setNight] = useState(q.night || tokens.mode === 'dark');
@@ -510,7 +507,6 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
       ) : null}
 
       <View testID="mushaf-view-wrap" style={styles.viewWrap} onLayout={(e) => setWrapW(e.nativeEvent.layout.width)}>
-        {decorNow && !full && !pick ? <MushafString decor={decorNow} dark={night} width={screenW} /> : null}
         {inHafs || riwayaFont ? (
         <MushafView
           key={riwaya}

@@ -7,7 +7,10 @@ import { cleanNotices, DEFAULT_NOTICES, type Notices } from '../domain/decor';
 
 export const DECOR_URL = 'https://sabil-elmomneen.org/api/decor';
 const KEY = 'decor.v1';
+/** A picture of his own for the sheikh of «الإعلان المتحرك». */
+export const picturesAt = (id: number) => `${DECOR_URL}/pictures/${id}`;
 const DAY_KEY = 'decor.party';
+const STAGED_KEY = 'decor.staged';
 const TIMEOUT = 12_000;
 /** Coming back to the app soon after does not ask again. */
 const FRESH_MS = 10 * 60_000;
@@ -18,12 +21,14 @@ export interface DecorState {
   readonly ready: boolean;
   /** The day of the last celebration that came by itself. */
   readonly partyDay: string;
+  /** The day and the thing the sheikh last came with. */
+  readonly staged: string;
   /** «تجربة الزينة» of the test tools: shown now, whatever the days are. For as long as the app is open. */
   readonly trial: boolean;
   /** Each press on it is a celebration. */
   readonly asked: number;
 }
-let now: DecorState = { notices: DEFAULT_NOTICES, ready: false, partyDay: '', trial: false, asked: 0 };
+let now: DecorState = { notices: DEFAULT_NOTICES, ready: false, partyDay: '', staged: '', trial: false, asked: 0 };
 const listeners = new Set<() => void>();
 const set = (part: Partial<DecorState>) => {
   now = { ...now, ...part };
@@ -35,14 +40,14 @@ let askedAt = 0;
 function begin(): Promise<void> {
   begun ??= (async () => {
     try {
-      const [[, kept], [, day]] = (await AsyncStorage.multiGet([KEY, DAY_KEY])) as [[string, string | null], [string, string | null]];
+      const [[, kept], [, day], [, staged]] = (await AsyncStorage.multiGet([KEY, DAY_KEY, STAGED_KEY])) as [string, string | null][] as [[string, string | null], [string, string | null], [string, string | null]];
       let notices: Notices | null = null;
       try {
         notices = cleanNotices(JSON.parse(kept ?? 'null'));
       } catch {
         // Nothing readable was kept.
       }
-      set({ notices: notices ?? now.notices, partyDay: day ?? '', ready: true });
+      set({ notices: notices ?? now.notices, partyDay: day ?? '', staged: staged ?? '', ready: true });
     } catch {
       set({ ready: true });
     }
@@ -80,6 +85,11 @@ export const decor = {
     set({ partyDay: day });
     void AsyncStorage.setItem(DAY_KEY, day).catch(() => undefined);
   },
+  staged(what: string): void {
+    if (now.staged === what) return;
+    set({ staged: what });
+    void AsyncStorage.setItem(STAGED_KEY, what).catch(() => undefined);
+  },
   trial(on: boolean): void {
     set({ trial: on, asked: on ? now.asked + 1 : now.asked });
   },
@@ -87,7 +97,7 @@ export const decor = {
   reset(): void {
     begun = null;
     askedAt = 0;
-    now = { notices: DEFAULT_NOTICES, ready: false, partyDay: '', trial: false, asked: 0 };
+    now = { notices: DEFAULT_NOTICES, ready: false, partyDay: '', staged: '', trial: false, asked: 0 };
     listeners.clear();
   },
 };

@@ -14,7 +14,7 @@
  * ﴿وَذَكِّرْ﴾, rather than تنبيه, which reads as an alarm), one row per warning with the
  * card's own action. A tap outside closes it.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Animated, Easing, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View, type HostInstance } from 'react-native';
 import { dateKey } from '../../domain/sessions';
 import { waitsToday } from '../../domain/talib';
@@ -30,6 +30,8 @@ import { Chevron } from './Chevron';
 import { ColorTile } from './ColorTile';
 import { useCountdown } from './LiveCountdown';
 import { shapeOf, useClock } from '../cycle';
+import { useTouched } from '../stage/bus';
+import { spot } from '../tour/spots';
 import { useReducedMotion } from '../useBreath';
 
 /** The bell's red, light and dark alike (white on it reads at 4.6:1). */
@@ -114,15 +116,20 @@ export function Bell({ warnings }: { readonly warnings: readonly Warning[] }) {
   const { t, f, tokens: c, rtl } = useUi();
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-  const ref = useRef<HostInstance>(null);
+  const ref = useRef<HostInstance | null>(null);
+  const place = useCallback((node: HostInstance | null) => {
+    ref.current = node;
+    spot('home-bell')(node);
+  }, []);
   const { width: screenW } = useWindowDimensions();
   const still = useReducedMotion();
   const [active, setActive] = useState(AppState.currentState !== 'background');
   const count = warnings.length;
   const moving = count > 0 && !still && active;
   const fade = useClock(moving, BADGE_FADE_MS).interpolate(FADE);
-  // A new warning swings it again.
-  const rotate = useClock(moving, SWING_MS + SWING_GAP_MS, SWING_TIMES, count).interpolate(SWING);
+  // A new warning swings it again, and the hand of the sheikh of «الإعلان المتحرك».
+  const { rang } = useTouched();
+  const rotate = useClock(moving, SWING_MS + SWING_GAP_MS, SWING_TIMES, count + 100 * rang).interpolate(SWING);
 
   useEffect(() => {
     const sub = AppState.addEventListener?.('change', (s) => setActive(s === 'active'));
@@ -147,7 +154,7 @@ export function Bell({ warnings }: { readonly warnings: readonly Warning[] }) {
 
   return (
     <>
-      <Pressable ref={ref} testID="home-bell" accessibilityRole="button" accessibilityLabel={label} onPress={show} style={styles.btn} hitSlop={4}>
+      <Pressable ref={place} collapsable={false} testID="home-bell" accessibilityRole="button" accessibilityLabel={label} onPress={show} style={styles.btn} hitSlop={4}>
         <Animated.View testID="home-bell-icon" style={{ transform: [{ rotate }] }}>
           <ColorTile icon="bell" color={c.ink} size={44} iconSize={21} background={c.card} />
         </Animated.View>

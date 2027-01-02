@@ -14,10 +14,8 @@ import { blocks, BOLD, MARK, letterMessage, saidOf, sharedLine, UNDER, type Lett
 import { comma } from '../../i18n/format';
 import { strings } from '../../i18n/strings';
 import { lettersStore } from '../../services/letters';
-import { useBackStep } from '../backSteps';
 import { BottomSheet } from '../components/BottomSheet';
 import { runThen } from '../motion';
-import { physicalRight } from '../sides';
 import { useReducedMotion } from '../useBreath';
 import { Icon, type IconName } from '../components/Icon';
 import { FONTS, MIN_TOUCH, RADIUS, type Tokens } from '../theme';
@@ -156,31 +154,62 @@ export function LetterScreen({ id, onBack }: { id: number; onBack: () => void })
         </View>
         {tools}
       </View>
-      {tall.room ? <FloatingLike key={id} letter={letter} y={y} far={far} /> : null}
+      {tall.room ? <FloatingWords key={id} letter={letter} y={y} far={far} /> : null}
       {sharing ? <ShareLetter letter={letter} onClose={() => setSharing(false)} /> : null}
     </View>
   );
 }
 
-/** The words said to it at the end of the article are in sight from here on, in points before its very end. */
-const END_IN_SIGHT = 110;
+/** The words at the end of the article are in sight from here on, in points before its very end. */
+const END_IN_SIGHT = 90;
 const GO_MS = 620;
+/** Each of the four words has its own drawing and colour (Mohamed, 2 Jan: «ألوان مختلفة… أيقونات واضحة»), white on it in light and dark. */
+const WORD_LOOKS: readonly { readonly icon: IconName; readonly color: string; /** Its share of the row: one name is longer than the others. */ readonly share: number }[] = [
+  { icon: 'heart', color: '#D43C63', share: 1 },
+  { icon: 'careHeart', color: '#1B7F53', share: 1.6 },
+  { icon: 'star', color: '#A96A0B', share: 1.15 },
+  { icon: 'hands', color: '#2C66CC', share: 0.95 },
+];
+
+/** The four words beside one another, each an icon with its name under it. `lift`: how large the one he said has grown. */
+function FourWords({ mine, onSay, testID, lift }: { mine: number | undefined; onSay: (word: number) => void; testID: string; lift?: Animated.AnimatedInterpolation<number> | Animated.Value }) {
+  const { tokens: c } = useUi();
+  const { w } = useLetters('no');
+  return (
+    <View style={styles.four}>
+      {w.words.map((x, i) => {
+        const { icon, color, share } = WORD_LOOKS[i]!;
+        const on = mine === i;
+        return (
+          <Pressable key={x} testID={`${testID}-${i}`} accessibilityRole="button" accessibilityLabel={x} accessibilityState={{ selected: on }} onPress={() => onSay(i)} style={({ pressed }) => [styles.one, { flex: share, opacity: pressed ? 0.7 : mine === undefined || on ? 1 : 0.5 }]}>
+            <Animated.View style={[styles.round, { backgroundColor: color, borderColor: on ? '#F0C65A' : color }, on && lift ? { transform: [{ scale: lift }] } : null]}>
+              <Icon name={icon} size={21} color="#FFFFFF" fill={on && icon !== 'careHeart' && icon !== 'hands' ? '#FFFFFF' : 'none'} />
+            </Animated.View>
+            <Text numberOfLines={3} maxFontSizeMultiplier={1.15} style={[styles.oneText, { color: c.ink, fontFamily: on ? FONTS.bold : FONTS.medium }]}>{x}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 /**
- * «أعجبني» beside him all the way through the article, at its right edge (Mohamed, 2 Jan: «يكون ظاهر على اليمين… ويختفي لو الشخص
- * عمل لايك»). Pressed, the heart fills, rises and goes. It slides out of the page when the reactions at the end come into
- * sight, and is not there at all for an article he has already said a word to.
+ * The four words with him all the way through the article, floating at its foot (Mohamed, 2 Jan: first the like alone at the edge;
+ * then all of them, «لازم تبان بره في المقال», as he had not known where they were). At his word its icon grows, and the bar goes
+ * down and away. It goes as well when the words at the end come into sight, and is not there for an article he has answered.
  */
-function FloatingLike({ letter, y, far }: { letter: Letter; y: Animated.Value; far: number }) {
-  const { tokens: c, rtl } = useUi();
+function FloatingWords({ letter, y, far }: { letter: Letter; y: Animated.Value; far: number }) {
+  const { tokens: c } = useUi();
   const { w, said } = useLetters('no');
   const still = useReducedMotion();
-  const on = said[letter.id] !== undefined;
+  const mine = said[letter.id];
+  const on = mine !== undefined;
   const [gone, setGone] = useState(on);
   const [failed, setFailed] = useState(false);
   const p = useRef(new Animated.Value(0, { useNativeDriver: Platform.OS !== 'web' })).current;
   useEffect(() => {
     if (!on) {
-      // Not sent, or taken back at the end of the article: it is there again.
+      // Not sent, or taken back at the end of the article: they are there again.
       p.setValue(0);
       setGone(false);
       return undefined;
@@ -189,7 +218,7 @@ function FloatingLike({ letter, y, far }: { letter: Letter; y: Animated.Value; f
       setGone(true);
       return undefined;
     }
-    return runThen(Animated.timing(p, { toValue: 1, duration: GO_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }), GO_MS, () => setGone(true));
+    return runThen(Animated.timing(p, { toValue: 1, duration: GO_MS, easing: Easing.linear, useNativeDriver: true }), GO_MS, () => setGone(true));
   }, [on, p, still]);
   useEffect(() => {
     if (!failed) return undefined;
@@ -201,31 +230,28 @@ function FloatingLike({ letter, y, far }: { letter: Letter; y: Animated.Value; f
     <Animated.View
       testID="letter-float"
       pointerEvents="box-none"
-      style={[styles.float, physicalRight(rtl, 8), { transform: [{ translateX: y.interpolate({ inputRange: [far - END_IN_SIGHT - 60, far - END_IN_SIGHT], outputRange: [0, 90], extrapolate: 'clamp' }) }] }]}
+      style={[styles.float, { transform: [{ translateY: y.interpolate({ inputRange: [far - END_IN_SIGHT - 60, far - END_IN_SIGHT], outputRange: [0, 150], extrapolate: 'clamp' }) }] }]}
     >
+      {failed ? <Text testID="letter-float-not-sent" accessibilityLiveRegion="polite" style={[styles.floatSaid, { backgroundColor: c.ink, color: c.card }]}>{w.notSent}</Text> : null}
       <Animated.View
         pointerEvents={on ? 'none' : 'auto'}
-        style={{
+        style={[styles.floatBar, {
+          backgroundColor: c.mode === 'dark' ? c.accentSoft : c.card,
+          borderColor: c.line,
           opacity: p.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] }),
-          transform: [{ translateY: p.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 0, -52] }) }, { scale: p.interpolate({ inputRange: [0, 0.2, 0.4, 1], outputRange: [1, 1.3, 1.15, 0.7] }) }],
-        }}
+          transform: [{ translateY: p.interpolate({ inputRange: [0, 0.55, 1], outputRange: [0, 0, 60] }) }],
+        }]}
       >
-        <Pressable
-          testID="letter-float-like"
-          accessibilityRole="button"
-          accessibilityLabel={w.words[0]}
-          accessibilityState={{ selected: on }}
-          hitSlop={6}
-          onPress={() => {
+        <FourWords
+          testID="letter-float"
+          mine={mine}
+          lift={p.interpolate({ inputRange: [0, 0.25, 0.5, 1], outputRange: [1, 1.28, 1.15, 1.15] })}
+          onSay={(word) => {
             setFailed(false);
-            void lettersStore.say(letter.id, 0).then((sent) => setFailed(!sent));
+            void lettersStore.say(letter.id, word).then((sent) => setFailed(!sent));
           }}
-          style={[styles.floatBtn, { backgroundColor: on ? '#FBF0D6' : c.card, borderColor: on ? '#E0A52E' : c.line }]}
-        >
-          <Icon name="heart" size={23} color={on ? '#A8741A' : c.accent} fill={on ? '#E0A52E' : 'none'} />
-        </Pressable>
+        />
       </Animated.View>
-      {failed ? <Text testID="letter-float-not-sent" accessibilityLiveRegion="polite" style={[styles.floatSaid, physicalRight(rtl, 54), { backgroundColor: c.ink, color: c.card }]}>{w.notSent}</Text> : null}
     </Animated.View>
   );
 }
@@ -234,56 +260,26 @@ function Reactions({ letter, onShare }: { letter: Letter; onShare: () => void })
   const { tokens: c, f } = useUi();
   const { w, said } = useLetters('no');
   const mine = said[letter.id];
-  const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const pop = useRef(new Animated.Value(1, { useNativeDriver: Platform.OS !== 'web' })).current;
-  useBackStep(open, () => setOpen(false));
   const say = async (word: number) => {
-    setOpen(false);
     setFailed(false);
     pop.setValue(0.6);
     Animated.spring(pop, { toValue: 1, speed: 14, bounciness: 14, useNativeDriver: true }).start();
     if (!(await lettersStore.say(letter.id, mine === word ? null : word))) setFailed(true);
   };
-  const on = mine !== undefined;
   const count = saidOf(letter);
   return (
     <View style={styles.react}>
       {count > 0 ? <Text testID="letter-said" style={[styles.said, { color: c.muted }]}>{w.saidBy(f.num(count))}</Text> : null}
-      {open ? (
-        <View testID="letter-words" style={[styles.words, { backgroundColor: c.bg }]}>
-          {w.words.map((x, i) => (
-            <Pressable key={x} testID={`letter-word-${i}`} accessibilityRole="button" accessibilityState={{ selected: mine === i }} onPress={() => void say(i)} style={[styles.word, { backgroundColor: mine === i ? c.accent : c.card }]}>
-              <Text style={[styles.wordText, { color: mine === i ? c.onAccent : c.ink }]}>{x}</Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
+      <View style={[styles.endBar, { backgroundColor: c.bg }]}><FourWords testID="letter-word" mine={mine} lift={pop} onSay={(word) => void say(word)} /></View>
+      {failed ? <Text testID="letter-not-sent" accessibilityLiveRegion="polite" style={[styles.said, { color: c.ink }]}>{w.notSent}</Text> : null}
       <View style={styles.bars}>
-        <Pressable
-          testID="letter-like"
-          accessibilityRole="button"
-          accessibilityLabel={on ? w.words[mine] : w.words[0]}
-          accessibilityState={{ selected: on }}
-          accessibilityActions={[{ name: 'longpress', label: w.others }]}
-          onAccessibilityAction={() => setOpen(true)}
-          delayLongPress={350}
-          onLongPress={() => setOpen(true)}
-          onPress={() => void say(on ? mine : 0)}
-          style={[styles.act, { backgroundColor: on ? '#FBF0D6' : c.accentSoft }]}
-        >
-          <Animated.View style={{ transform: [{ scale: pop }] }}><Icon name="heart" size={22} color={on ? '#A8741A' : c.accent} fill={on ? '#E0A52E' : 'none'} /></Animated.View>
-          <Text style={[styles.actText, { color: on ? '#6E4A08' : c.accent }]}>{w.words[mine ?? 0]}</Text>
-        </Pressable>
-        <Pressable testID="letter-others" accessibilityRole="button" accessibilityLabel={w.others} accessibilityState={{ expanded: open }} onPress={() => setOpen((x) => !x)} style={[styles.more, { backgroundColor: c.accentSoft }]}>
-          <Icon name={open ? 'down' : 'up'} size={20} color={c.accent} />
-        </Pressable>
         <Pressable testID="letter-share-end" accessibilityRole="button" onPress={onShare} style={[styles.act, { backgroundColor: c.accentSoft }]}>
           <Icon name="share" size={20} color={c.accent} />
           <Text style={[styles.actText, { color: c.accent }]}>{w.share}</Text>
         </Pressable>
       </View>
-      {failed ? <Text testID="letter-not-sent" accessibilityLiveRegion="polite" style={[styles.said, { color: c.ink }]}>{w.notSent}</Text> : null}
     </View>
   );
 }
@@ -375,18 +371,19 @@ const styles = StyleSheet.create({
   centred: { textAlign: 'center' },
   under: { textDecorationLine: 'underline' },
   mark: { backgroundColor: '#FFE9A8', color: '#3A2C05' },
-  float: { position: 'absolute', bottom: 18 },
-  floatBtn: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center', shadowColor: '#10241C', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 5 },
-  floatSaid: { position: 'absolute', bottom: 2, width: 220, borderRadius: 14, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 8, fontFamily: FONTS.medium, fontSize: 13.5, lineHeight: 22, textAlign: 'center' },
+  float: { position: 'absolute', bottom: 10, start: 10, end: 10, alignItems: 'center', gap: 8 },
+  floatBar: { alignSelf: 'stretch', maxWidth: 460, borderRadius: 24, borderWidth: 1, paddingHorizontal: 4, paddingVertical: 7, shadowColor: '#10241C', shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
+  floatSaid: { borderRadius: 14, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 8, fontFamily: FONTS.medium, fontSize: 13.5, lineHeight: 22, textAlign: 'center' },
+  four: { flexDirection: 'row', alignItems: 'flex-start' },
+  one: { minWidth: 0, minHeight: MIN_TOUCH, alignItems: 'center', gap: 3, paddingHorizontal: 2 },
+  round: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  oneText: { fontSize: 11.5, lineHeight: 16, textAlign: 'center' },
+  endBar: { borderRadius: 22, paddingHorizontal: 4, paddingVertical: 10 },
   react: { paddingHorizontal: 18, paddingTop: 26, gap: 10 },
   said: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 23 },
-  words: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, borderRadius: 22, padding: 8 },
-  word: { flexGrow: 1, flexBasis: '45%', minHeight: 48, borderRadius: 16, paddingHorizontal: 8, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' },
-  wordText: { fontFamily: FONTS.bold, fontSize: 15, lineHeight: 24, textAlign: 'center' },
   bars: { flexDirection: 'row', gap: 8 },
   act: { flex: 1, minWidth: 0, minHeight: 50, borderRadius: RADIUS.pill, paddingHorizontal: 10, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
   actText: { flexShrink: 1, fontFamily: FONTS.bold, fontSize: 15, lineHeight: 23, textAlign: 'center' },
-  more: { width: MIN_TOUCH, minHeight: 50, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   white: { color: '#FFFFFF' },
   mid: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   midText: { fontFamily: FONTS.medium, fontSize: 16, lineHeight: 27, textAlign: 'center' },

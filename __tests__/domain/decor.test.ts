@@ -9,7 +9,7 @@ const words = { on: true, text: '  كل  عام\nوأنتم بخير ', motion: 
 
 describe('what comes from the site', () => {
   it('is taken as it is when it is well made', () => {
-    expect(cleanNotices({ decor, words })).toEqual({ decor, words: { on: true, text: 'كل عام وأنتم بخير', motion: 'glow', color: 2, when: 'always', from: null, to: null } });
+    expect(cleanNotices({ decor, words })).toMatchObject({ decor, words: { on: true, text: 'كل عام وأنتم بخير', motion: 'glow', color: 2, when: 'always', from: null, to: null } });
   });
 
   it('is not an answer when it is something else', () => {

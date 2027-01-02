@@ -5,7 +5,7 @@
  */
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, StyleSheet, View, type HostInstance } from 'react-native';
+import { Animated, Linking, StyleSheet, View, type HostInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AcademyAlert } from '../domain/academy';
 import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
@@ -74,6 +74,7 @@ import { useClipNews } from './clips/useClipNews';
 import { useMailFresh } from './letters/useLetters';
 import { useDecorFresh, useDecorNow, useParty, useWordsNow } from './decor/useDecor';
 import { WordsLine } from './decor/WordsLine';
+import { useStage } from './stage/useStage';
 import { rateInStore } from '../services/reviewPrompt';
 
 export type { Route, TabKey } from './routes';
@@ -240,6 +241,14 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const wordsNow = useWordsNow(now);
   const party = useParty(decorNow, now, covered || !atHome || !!adhanFor || moreOpen || !settings.onboarded || !!win || tour);
   const tourWaits = covered || !atHome || !!adhanFor || moreOpen || !settings.onboarded || settings.tourSeen || !!win || party.on || party.waiting;
+  // «الإعلان المتحرك» (Mohamed, 2 Jan): after the day's celebration and the first walk, never over them.
+  const stage = useStage({
+    now,
+    home: atHome,
+    busy: covered || !!adhanFor || moreOpen || !settings.onboarded || !settings.tourSeen || tour || !!win || party.on || party.waiting || fan || beadsList,
+    rtl,
+    onOpen: (to) => ('letter' in to ? go({ name: 'letter', id: to.letter, back: { name: 'home' } }) : void Linking.openURL(to.link).catch(() => undefined)),
+  });
   useEffect(() => {
     if (tourWaits) return undefined;
     const timer = setTimeout(() => setTour(true), TOUR_AFTER_MS);
@@ -272,7 +281,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const plus = useRef<HostInstance>(null);
   useCrashReportPrompt(t);
   // «قيِّم درع المسلم» (Mohamed, 21 Dec, design ب): on the home page only, with nothing else up.
-  const review = useReviewPrompt(route.name !== 'home' || !!adhanFor || moreOpen || !settings.onboarded || !!win || party.on);
+  const review = useReviewPrompt(route.name !== 'home' || !!adhanFor || moreOpen || !settings.onboarded || !!win || party.on || stage.walking);
   // The phone's back button returns to the page before (Mohamed, 15 Dec), and
   // leaves the app only from home. With no trail behind a page (opened from a
   // link or a widget) it goes to the page's parent: a chapter to its list.
@@ -521,12 +530,13 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             rtl={rtl}
           />
         ) : null}
-        {route.name === 'home' && mailOk ? (
+        {route.name === 'home' && mailOk && !stage.speaks ? (
           <LettersGuard onBroken={mailBroke}>
             <MailPointer at={mailAt} onOpen={() => go({ name: 'letters' })} />
           </LettersGuard>
         ) : null}
-        <View style={styles.body}>
+        {stage.slot}
+        <Animated.View style={[styles.body, stage.page]}>
           {/* Each page fades into place, sliding a little when opened or left for (Mohamed, 14 and 20 Dec). */}
           {/* Home, the misbaha, Hisn and the Quran index stay built, so their tabs open at once (23 Dec). */}
           <KeptTabs
@@ -555,7 +565,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           {/* The header does not cut the page: what scrolls up fades into it (Mohamed, 16 Dec). */}
           {!ownHeader ? <HeaderFade color={tokens.bg} /> : null}
           {moreOpen ? <MoreSheet items={moreItems()} labels={t.more} onClose={closeMore} tokens={tokens} rtl={rtl} /> : null}
-        </View>
+        </Animated.View>
+        {stage.over}
         {noBar ? null : <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} onPlace={onPlace} />}
         {beadsAt && !noBar ? <BeadsFan open={fan} place={beadsAt} pins={settings.beadsPins} onPick={onFan} onClose={closeFan} /> : null}
         <BeadsSheet

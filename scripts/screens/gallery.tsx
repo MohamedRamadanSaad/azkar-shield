@@ -19,7 +19,7 @@ import { NotoNastaliqUrdu_400Regular } from '@expo-google-fonts/noto-nastaliq-ur
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { registerRootComponent } from 'expo';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Animated, ScrollView, View } from 'react-native';
 import { SafeAreaFrameContext, SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AZKAR } from '../../src/data/azkar';
 import { DEFAULT_MISBAHA, type MisbahaState } from '../../src/domain/misbaha';
@@ -122,6 +122,7 @@ import { Celebration } from '../../src/ui/decor/Celebration';
 import { DecorStrip } from '../../src/ui/decor/DecorStrip';
 import { useDecorNow } from '../../src/ui/decor/useDecor';
 import { WordsLine } from '../../src/ui/decor/WordsLine';
+import { useStage } from '../../src/ui/stage/useStage';
 
 const hash = (typeof window !== 'undefined' && window.location.hash.slice(1)) || 'home';
 /** «decor»: the page as it is in the days of the decoration (AppShell draws it there). */
@@ -631,13 +632,14 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
   // As AppShell: «برامجي» has its title, the back button and «المهملات» beside dark mode (21 Dec).
   const talibList = page.startsWith('talib-programs');
   const decorNow = useDecorNow(false, new Date());
+  const stage = useStage({ now: NOW, home: tab === 'home' && page.startsWith('home-stage'), busy: false, rtl, onOpen: noop });
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
       {/* As AppShell: the pattern behind every page but the mushaf's paper. */}
       {!mushafPage ? <AppBackground dark={tokens.mode === 'dark'} bg={tokens.bg} tone={settings.backgroundTone} /> : null}
       {/* As AppShell: the occasion's bunting, and the moving words on home. */}
       {decorNow && !mushafPage ? <DecorStrip decor={page === 'home-lanterns' ? { ...decorNow, shape: 'lanterns' } : page === 'home-stars' ? { ...decorNow, shape: 'stars', motion: 'strong' } : decorNow} dark={tokens.mode === 'dark'} rtl={rtl} busy={page === 'celebration'} label="" onLantern={noop} /> : null}
-      {page.startsWith('home-words') ? <WordsLine words={{ ...DEFAULT_NOTICES.words, on: true, motion: page === 'home-words-glow' ? 'glow' : 'pass', color: page === 'home-words-glow' ? 1 : 0, text: 'مسابقة حفظ جزء عمّ تبدأ أول رمضان إن شاء الله، سجّل من صفحة الأكاديميات' }} /> : null}
+      {page.startsWith('home-words') ? <WordsLine words={{ motion: page === 'home-words-glow' ? 'glow' : 'pass', color: page === 'home-words-glow' ? 1 : 0, text: 'مسابقة حفظ جزء عمّ تبدأ أول رمضان إن شاء الله، سجّل من صفحة الأكاديميات' }} /> : null}
       {/* The calendar draws its own header (its views sit in the title row). */}
       {top && tab !== 'calendar' && tab !== 'hisn' ? (
         <TopBar
@@ -668,8 +670,9 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
         />
       ) : null}
       {/* As AppShell: the words that always point at the mail. */}
-      {top && tab === 'home' ? <MailPointer at={mailAt} onOpen={noop} /> : null}
-      <View style={{ flex: 1 }}>
+      {top && tab === 'home' && !stage.speaks ? <MailPointer at={mailAt} onOpen={noop} /> : null}
+      {stage.slot}
+      <Animated.View style={[{ flex: 1 }, stage.page]}>
         {children}
         {top && tab !== 'calendar' && tab !== 'hisn' ? <HeaderFade color={tokens.bg} /> : null}
         {more ? (
@@ -700,7 +703,8 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
             ]}
           />
         ) : null}
-      </View>
+      </Animated.View>
+      {stage.over}
       <TabBar
         items={[
           { key: 'home', label: t.tabs.home, icon: 'home', color: SECTION_COLORS.home },
@@ -1773,7 +1777,7 @@ function Page() {
     case 'letter-share-3':
     case 'letter-share-4':
     case 'letter-share-5':
-      return <Frame tab="letters" top={false}><Pressed ids={page === 'letter-words' ? ['letter-like', 'letter-others'] : page === 'letter-large' ? ['letter-larger', 'letter-larger', 'letter-save'] : []}><LetterScreen id={40} onBack={noop} /></Pressed>{page === 'letter-end' || page === 'letter-words' ? <ScrollTo id="letter-share-end" /> : null}{page.startsWith('letter-share') ? <ShareLetter letter={LETTERS_DEMO.letters[0]} first={page === 'letter-share-text' ? undefined : Number(page.slice(13) || 0)} onClose={noop} /> : null}</Frame>;
+      return <Frame tab="letters" top={false}><Pressed ids={page === 'letter-words' ? ['letter-word-1'] : page === 'letter-large' ? ['letter-larger', 'letter-larger', 'letter-save'] : []}><LetterScreen id={40} onBack={noop} /></Pressed>{page === 'letter-end' || page === 'letter-words' ? <ScrollTo id="letter-share-end" /> : null}{page.startsWith('letter-share') ? <ShareLetter letter={LETTERS_DEMO.letters[0]} first={page === 'letter-share-text' ? undefined : Number(page.slice(13) || 0)} onClose={noop} /> : null}</Frame>;
     case 'clips':
     case 'clips-sheet':
     case 'clips-time':
@@ -1909,6 +1913,8 @@ function Page() {
       );
     case 'home-words':
     case 'home-words-glow':
+    case 'home-stage':
+    case 'home-stage-line':
       return <Frame tab="home"><HomeScreen weather={galleryWeather} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} /></Frame>;
     case 'home-loading':
       // The home page's heavy sections while they come in (20 Dec): the shield placeholder in their place.
@@ -1969,7 +1975,13 @@ function Root() {
 }
 // The gallery shoots complete pages (src/ui/deferred.tsx), except «home-loading», which shows the placeholders.
 // «بريد درع المسلم»: the articles as the site gives them.
-if (page.startsWith('letter') || page === 'home') {
+if (page.startsWith('home-stage')) {
+  // «الإعلان المتحرك»: he comes in, or has come and the line is up.
+  globalThis.localStorage?.setItem('decor.v1', JSON.stringify({ ...DEFAULT_NOTICES, stage: { on: true, who: 'all', source: 'letter', bell: true, mail: true, spread: true, line: true, walk: 'usual', pace: 'usual', times: 'daily', when: 'always' } }));
+  globalThis.localStorage?.setItem('decor.staged', page === 'home-stage-line' ? `${dateKey(NOW)}|l:${LETTERS_DEMO.letters[0]!.id}` : '');
+  void decorStore.refresh();
+}
+if (page.startsWith('letter') || page === 'home' || page.startsWith('home-stage')) {
   const real = globalThis.fetch;
   if (page === 'letters-saved' || page === 'letter-large') globalThis.localStorage?.setItem('letters.v1', JSON.stringify({ saved: LETTERS_DEMO.letters.slice(1, 3) }));
   globalThis.fetch = (async (u: string, o?: RequestInit) => {

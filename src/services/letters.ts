@@ -150,9 +150,11 @@ export const lettersStore = {
   async tell(id: number, secs?: number, first = false): Promise<void> {
     try {
       const got = await ask(`${LETTERS_URL}/${id}/${secs === undefined ? 'open' : 'time'}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(secs === undefined ? {} : { secs, first }) });
-      const { opens, avg } = got as { opens?: unknown; avg?: unknown };
+      const { opens, avg, letter } = got as { opens?: unknown; avg?: unknown; letter?: unknown };
       if (typeof opens !== 'number' || typeof avg !== 'number') return;
-      const change = (l: Letter) => (l.id === id ? (cleanLetter({ ...l, opens, avg }) ?? l) : l);
+      // The opening brings the article as it is now: what was changed in it at the site takes the place of what was kept (Mohamed, 2 Jan).
+      const came = cleanLetter(letter);
+      const change = (l: Letter) => (l.id === id ? (came?.id === id ? came : (cleanLetter({ ...l, opens, avg }) ?? l)) : l);
       set({ letters: now.letters.map(change), saved: now.saved.map(change) });
     } catch {
       // Without internet it is read all the same, and not counted.
