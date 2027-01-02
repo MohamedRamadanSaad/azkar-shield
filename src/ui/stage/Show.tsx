@@ -132,7 +132,7 @@ export const Cloth = memo(function Cloth({ s, onPress }: { s: Scene; onPress: ((
         accessibilityLabel={`${s.title}\n${s.text}`}
         disabled={!onPress}
         onPress={onPress ?? undefined}
-        style={[styles.message, physicalLeft(rtl, mirror ? width - right : right - long), { width: long }]}
+        style={[styles.message, physicalLeft(rtl, mirror ? width - right : right - long), { width: long, direction: /[\u0600-\u06ff]/.test(s.title) ? 'rtl' : 'ltr' }]}
       >
         <Animated.View style={{ opacity: a.words }}>
           <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={styles.title}>{s.title}</Text>
@@ -153,8 +153,7 @@ const styles = StyleSheet.create({
   hem: { position: 'absolute', start: 0, end: 0, height: 3, backgroundColor: GOLD },
   fringe: { position: 'absolute', top: 1, bottom: 1, width: 4, justifyContent: 'space-between' },
   thread: { height: 2, backgroundColor: GOLD },
-  // The words are Arabic in every language of the app.
-  message: { position: 'absolute', top: CLOTH.top, height: CLOTH.high, paddingHorizontal: 15, justifyContent: 'center', direction: 'rtl' },
+  message: { position: 'absolute', top: CLOTH.top, height: CLOTH.high, paddingHorizontal: 15, justifyContent: 'center' },
   title: { color: '#5A3D06', fontFamily: FONTS.bold, fontSize: 16, lineHeight: 25 },
   text: { color: '#3C3422', fontFamily: FONTS.regular, fontSize: 13.5, lineHeight: 23 },
 });

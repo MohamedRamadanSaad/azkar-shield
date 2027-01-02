@@ -4,7 +4,7 @@
  * what the site sends is checked here before it is kept or drawn.
  */
 import { toHijri } from './hijri';
-import { cleanStage, NO_STAGE, type StageParts } from './stage';
+import { cleanStage, USUAL_STAGE, type StageParts } from './stage';
 
 export const DECOR_SHAPES = ['khayamiya', 'lanterns', 'stars'] as const;
 export type DecorShape = (typeof DECOR_SHAPES)[number];
@@ -50,7 +50,7 @@ export const WORDS_MOST = 200;
 export const DEFAULT_NOTICES: Notices = {
   decor: { on: true, shape: 'khayamiya', motion: 'breeze', party: 'daily', sky: true, when: 'ramadan', from: null, to: null },
   words: { on: false, text: '', motion: 'pass', color: 0, when: 'always', from: null, to: null },
-  stage: { ...NO_STAGE, when: 'always', from: null, to: null },
+  stage: { ...USUAL_STAGE, when: 'always', from: null, to: null },
 };
 
 const one = <T extends string>(all: readonly T[], x: unknown, usual: T): T => (all.includes(x as T) ? (x as T) : usual);
@@ -67,7 +67,8 @@ export function cleanNotices(x: unknown): Notices | null {
   const dd = days(d);
   const wd = days(w);
   const stage = cleanStage(n.stage);
-  const sd = days((n.stage ?? {}) as Partial<Days>);
+  // Nothing said of him yet: as he usually is, every day.
+  const sd = days((n.stage ?? { when: 'always' }) as Partial<Days>);
   const text = typeof w.text === 'string' ? w.text.replace(/\s+/g, ' ').trim().slice(0, WORDS_MOST) : '';
   const off = DEFAULT_NOTICES;
   return {
