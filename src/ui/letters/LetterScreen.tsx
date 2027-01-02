@@ -10,7 +10,7 @@ import { captureRef } from 'react-native-view-shot';
 import { sharePictureWith } from '../../../modules/store-review/src/StoreReview';
 import { APP_URL } from '../../domain/academyManage';
 import { Segmented } from '../components/Segmented';
-import { BOLD, MARK, letterMessage, saidOf, sharedLine, UNDER, type Letter, type LetterPara } from '../../domain/letters';
+import { blocks, BOLD, MARK, letterMessage, saidOf, sharedLine, UNDER, type Letter, type LetterPara } from '../../domain/letters';
 import { comma } from '../../i18n/format';
 import { strings } from '../../i18n/strings';
 import { lettersStore } from '../../services/letters';
@@ -38,16 +38,28 @@ const GROUNDS = {
 /** The reader's own steps of the text's size. */
 export const ZOOMS = [0.88, 1, 1.15, 1.32, 1.5] as const;
 
-export function Para({ p, zoom, c }: { p: LetterPara; zoom: number; c: Tokens }) {
+/** A paragraph, or several on one ground: the ground and the edge are drawn once around them all. */
+export function Block({ of, zoom, c }: { of: readonly LetterPara[]; zoom: number; c: Tokens }) {
   const g = GROUNDS[c.mode === 'dark' ? 'dark' : 'light'];
+  const { k, c: ground } = of[0];
+  const edged = k === 'hadith' || k === 'step';
+  const inside = of.map((p, i) => <Para key={i} p={p} zoom={zoom} c={c} />);
+  if (!ground && !edged) return <>{inside}</>;
+  return (
+    <View testID="letter-block" style={[styles.block, ground > 0 && [styles.ground, { backgroundColor: g.ground[ground] }], edged && [styles.edged, { borderStartColor: g.edge[ground] }], k === 'h' && styles.heading]}>
+      {inside}
+    </View>
+  );
+}
+
+function Para({ p, zoom, c }: { p: LetterPara; zoom: number; c: Tokens }) {
   const size = SIZES[p.s] * zoom * (p.k === 'ayah' ? 1.12 : 1);
-  const edged = p.k === 'hadith' || p.k === 'step';
   return (
     <View
       testID={`letter-para-${p.k}`}
       accessible
       accessibilityRole={p.k === 'h' ? 'header' : undefined}
-      style={[styles.para, p.c > 0 && [styles.ground, { backgroundColor: g.ground[p.c] }], edged && [styles.edged, { borderStartColor: g.edge[p.c] }], p.k === 'h' && styles.heading]}
+      style={p.k === 'h' && !p.c ? styles.heading : null}
     >
       <Text
         testID="letter-para-arabic"
@@ -135,7 +147,7 @@ export function LetterScreen({ id, onBack }: { id: number; onBack: () => void })
           <Figures letter={letter} color="#FFFFFF" most={1.3} testID="letter-figures" />
         </View>
         {letter.video ? <LetterVideo video={letter.video} title={letter.title} /> : null}
-        <View style={styles.body}>{letter.body.map((p, i) => <Para key={i} p={p} zoom={ZOOMS[zoom]} c={c} />)}</View>
+        <View style={styles.body}>{blocks(letter.body).map((of, i) => <Block key={i} of={of} zoom={ZOOMS[zoom]} c={c} />)}</View>
         <Reactions letter={letter} onShare={() => setSharing(true)} />
       </Animated.ScrollView>
       <View style={styles.over} pointerEvents="box-none">
@@ -356,7 +368,7 @@ const styles = StyleSheet.create({
   title: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 26, lineHeight: 39 },
   meta: { color: '#FFFFFF', opacity: 0.92, fontFamily: FONTS.regular, fontSize: 14, lineHeight: 23 },
   body: { direction: 'rtl', paddingHorizontal: 18, paddingTop: 18, gap: 14 },
-  para: {},
+  block: { gap: 4 },
   ground: { borderRadius: 18, paddingVertical: 12, paddingHorizontal: 16 },
   edged: { borderStartWidth: 4, paddingStart: 14 },
   heading: { marginTop: 6 },

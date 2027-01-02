@@ -75,6 +75,7 @@ import { DECOR_TEXT } from '../i18n/decor';
 import { Celebration } from './decor/Celebration';
 import { DecorStrip } from './decor/DecorStrip';
 import { useClipNews } from './clips/useClipNews';
+import { useMailFresh } from './letters/useLetters';
 import { useDecorFresh, useDecorNow, useParty, useWordsNow } from './decor/useDecor';
 import { WordsLine } from './decor/WordsLine';
 import { rateInStore } from '../services/reviewPrompt';
@@ -240,6 +241,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   // press on the lantern, and the moving words on home. What shows is chosen on the site.
   useDecorFresh();
   const newClipCount = useClipNews();
+  useMailFresh();
   const decorNow = useDecorNow(settings.decor, now);
   const wordsNow = useWordsNow(now);
   const party = useParty(decorNow, now, covered || !atHome || !!adhanFor || moreOpen || !settings.onboarded || !!win || discovering || tour);

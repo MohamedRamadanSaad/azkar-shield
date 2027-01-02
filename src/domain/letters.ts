@@ -17,6 +17,8 @@ export interface LetterPara {
   readonly c: number;
   /** 1 when centred. */
   readonly a: number;
+  /** 1 when the writer left an empty line before it: it does not join the ground above. */
+  readonly g?: 1;
   readonly t: readonly LetterRun[];
 }
 export interface Letter {
@@ -71,7 +73,7 @@ function cleanPara(x: unknown): LetterPara | null {
   const t = (p.t as readonly unknown[]).flatMap((r): LetterRun[] => (Array.isArray(r) && typeof r[0] === 'string' && r[0] ? [[r[0], within(r[1], 7, 0)]] : []));
   if (!t.some((r) => r[0].trim())) return null;
   // A kind made after this version reads as plain words.
-  return { k: LETTER_KINDS.includes(p.k as LetterKind) ? (p.k as LetterKind) : 'p', s: within(p.s, 3, 1), c: within(p.c, 6, 0), a: within(p.a, 1, 0), t };
+  return { k: LETTER_KINDS.includes(p.k as LetterKind) ? (p.k as LetterKind) : 'p', s: within(p.s, 3, 1), c: within(p.c, 6, 0), a: within(p.a, 1, 0), ...(p.g === 1 ? { g: 1 as const } : {}), t };
 }
 
 export function cleanLetter(x: unknown): Letter | null {
@@ -115,6 +117,19 @@ export function freshen(kept: readonly Letter[], page: LetterPage): readonly Let
   const last = page.letters[page.letters.length - 1];
   const older = page.more && last ? kept.filter((l) => Date.parse(l.at) < Date.parse(last.at)) : [];
   return mergeLetters(older, page.letters);
+}
+
+const edged = (p: LetterPara) => p.k === 'hadith' || p.k === 'step';
+/** The paragraphs as they are drawn: those after one another on one ground are one block, unless the writer kept them apart (Mohamed, 2 Jan). */
+export function blocks(body: readonly LetterPara[]): readonly (readonly LetterPara[])[] {
+  const out: LetterPara[][] = [];
+  for (const p of body) {
+    const last = out[out.length - 1];
+    const above = last?.[last.length - 1];
+    if (last && above && p.c > 0 && above.c === p.c && edged(above) === edged(p) && !p.g) last.push(p);
+    else out.push([p]);
+  }
+  return out;
 }
 
 export const paraText = (p: LetterPara): string => p.t.map((r) => r[0]).join('');

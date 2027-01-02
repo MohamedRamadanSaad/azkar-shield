@@ -5,7 +5,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
 import { AppState, Linking, StyleSheet, Text, Share } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
-import { cleanLetter, cleanPage, freshen, minutesOf, sharedLine, dayCards, letterMessage } from '../../src/domain/letters';
+import { blocks, cleanLetter, cleanPage, freshen, minutesOf, sharedLine, dayCards, letterMessage } from '../../src/domain/letters';
 import { LANGS } from '../../src/domain/settings';
 import { LETTERS_TEXT } from '../../src/i18n/letters';
 import { announce, lettersStore, LETTERS_URL, unread } from '../../src/services/letters';
@@ -264,6 +264,42 @@ describe('the mail in the app', () => {
     await press('letter-like');
     await waitFor(() => expect(screen.getByTestId('letter-not-sent')).toBeTruthy());
     expect(lettersStore.get().said).toEqual({ 100: 1 });
+  });
+
+  it('asks the site each time the app is opened again, and the envelope takes what came (Mohamed, 2 Jan)', async () => {
+    const heard: ((x: string) => void)[] = [];
+    const spy = jest.spyOn(AppState, 'addEventListener').mockImplementation(((_: string, f: (x: string) => void) => (heard.push(f), { remove: () => undefined })) as never);
+    await fill();
+    ids(100, 10).forEach((l) => lettersStore.read(l.id));
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    expect(screen.queryByTestId('home-mail-badge')).toBeNull();
+    answer = () => ({ letters: [one(101), ...ids(100, 9)], more: true, coming: [] });
+    const asked = () => calls.filter((x) => x.url === LETTERS_URL).length;
+    const before = asked();
+    const go = (x: string) => act(async () => heard.forEach((f) => f(x)));
+    // A dialog over the app is no leaving of it.
+    await go('inactive');
+    await go('active');
+    expect(asked()).toBe(before);
+    await go('background');
+    await go('active');
+    expect(asked()).toBe(before + 1);
+    await waitFor(() => expect(screen.getByTestId('home-mail-badge')).toHaveTextContent('١'));
+    expect(screen.getByText(w.fresh)).toBeTruthy();
+    spy.mockImplementation((() => ({ remove: () => undefined })) as never);
+  });
+
+  it('draws lines after one another on one ground as one block, unless the writer left an empty line between them (Mohamed, 2 Jan)', async () => {
+    const p = (t: string, c: number, more: object = {}) => ({ k: 'p', s: 1, c, a: 0, t: [[t, 0]], ...more });
+    const body = [p('أ', 1), p('ب', 1), p('ج', 1, { g: 1 }), p('د', 1, { k: 'hadith' }), p('هـ', 2), p('و', 0), p('ز', 0)];
+    answer = () => ({ letters: [{ ...one(100), body }], more: false, coming: [] });
+    await fill();
+    const clean = lettersStore.get().letters[0]!.body;
+    expect(blocks(clean).map((b) => b.map((x) => x.t[0]![0]).join(''))).toEqual(['أب', 'ج', 'د', 'هـ', 'و', 'ز']);
+    await renderWithApp(<LetterScreen id={100} onBack={jest.fn()} />);
+    const grounds = screen.getAllByTestId('letter-block');
+    expect(grounds).toHaveLength(4);
+    expect(grounds[0]).toHaveTextContent('أب');
   });
 
   it('keeps «أعجبني» beside him while he reads; pressed, it is said and goes, and it comes back if it was not sent (Mohamed, 2 Jan)', async () => {
