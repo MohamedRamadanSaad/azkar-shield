@@ -56,7 +56,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: native.tgz
-          key: ios-sim-${{ hashFiles('package-lock.json', 'app.json', 'app.config.js', 'version.json', 'plugins/**', 'scripts/ios/onnxruntime.sh', 'patches/**', 'modules/**/ios/**', 'modules/**/expo-module.config.json', 'assets/sounds/*_ios.*', 'assets/icon.png', 'targets/**', '.github/workflows/ios.yml') }}
+          key: ios-sim-1-${{ hashFiles('package-lock.json', 'app.json', 'app.config.js', 'version.json', 'plugins/**', 'scripts/ios/onnxruntime.sh', 'patches/**', 'modules/**/ios/**', 'modules/**/expo-module.config.json', 'assets/sounds/*_ios.*', 'assets/icon.png', 'targets/**') }}
       - if: steps.kept.outputs.cache-hit != 'true'
         uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
@@ -93,7 +93,7 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 4 # Five Macs at once is the most the account gets; one is the live run's, and a job that waits 15 minutes is dropped.
       matrix:
         set: ${{ fromJson(needs.js.outputs.shots) }}
     steps:

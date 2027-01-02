@@ -1,0 +1,40 @@
+# After live.yaml, on the same phone: the mushaf's own sheets, the recitation, and «التسميع» with its download and the microphone.
+appId: com.mramadan.muslimshield
+---
+- launchApp: { permissions: { microphone: unset } }
+- extendedWaitUntil: { visible: { id: tab-quran }, timeout: 60000 }
+- tapOn: { id: tab-quran }
+- tapOn: { id: tour-skip, optional: true }
+- extendedWaitUntil: { visible: { id: quran-sura-1 }, timeout: 20000, optional: true }
+- tapOn: { id: quran-sura-1, optional: true }
+- extendedWaitUntil: { visible: { id: mushaf-listen }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: quran-01-page
+- tapOn: { id: mushaf-listen }
+- extendedWaitUntil: { visible: { id: listen-start }, timeout: 15000, optional: true }
+- takeScreenshot: quran-02-listen
+- tapOn: { id: listen-start, optional: true }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: quran-03-listening
+- tapOn: { id: mushaf-listen, optional: true }
+- tapOn: { id: listen-stop, optional: true }
+- tapOn: { id: mushaf-tasmee }
+- extendedWaitUntil: { visible: { id: tasmee-intro-next }, timeout: 15000 }
+- takeScreenshot: quran-04-tasmee
+- tapOn: { id: tasmee-intro-next }
+- tapOn: { id: tasmee-mic-allow }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: quran-05-ask-mic
+- tapOn: { text: "Allow|OK|السماح", optional: true }
+- extendedWaitUntil: { visible: { id: tasmee-download }, timeout: 15000 }
+- tapOn: { id: tasmee-download }
+- extendedWaitUntil: { visible: { id: tasmee-begin }, timeout: 180000 }
+- takeScreenshot: quran-06-choose
+- tapOn: { id: tasmee-choice-page }
+- tapOn: { id: tasmee-begin }
+- extendedWaitUntil: { visible: { id: tasmee-bar }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: quran-07-listening
+- tapOn: { id: tasmee-finish }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: quran-08-finished

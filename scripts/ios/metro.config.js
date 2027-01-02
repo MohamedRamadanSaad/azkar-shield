@@ -14,7 +14,8 @@ const resolve = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (ctx, name, platform) => {
   // Warsh's font is not in the repository.
   if (/KFGQPC Warsh V30\.ttf$/.test(name)) return ctx.resolveRequest(ctx, path.join(root, 'assets/fonts/KFGQPC-Hafs-V30.ttf'), platform);
-  const s = STAND_INS.find(([at]) => at.test(name));
+  // The engine's own trial hears with the real one (checkPage.tsx).
+  const s = /checkPage\.tsx$/.test(ctx.originModulePath) ? undefined : STAND_INS.find(([at]) => at.test(name));
   if (s) return { type: 'sourceFile', filePath: path.join(screens, s[1]) };
   return (resolve || ctx.resolveRequest)(ctx, name, platform);
 };

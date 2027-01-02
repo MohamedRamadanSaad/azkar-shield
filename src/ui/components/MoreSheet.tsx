@@ -11,6 +11,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, BackHandler, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { IPHONE } from '../../phone';
 import { reducedMotion, runThen } from '../motion';
 import { scroller } from '../tour/reveal';
 import { spot } from '../tour/spots';
@@ -126,6 +127,9 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
   // The wave is over, or its time has passed and the phone never said so (motion.ts), or it was cut short: everything stands in
   // its place in plain styles, so nothing can stay unseen.
   const [settled, setSettled] = useState(false);
+  // An iPhone view that the phone's own animation once moved takes its opacity from nothing else (RCTViewComponentView): one
+  // whose last step was lost stayed unseen for good, and the menu empty. There they are made anew, in place, when the wave ends.
+  const [fresh, setFresh] = useState(false);
   const [searching, setSearching] = useState(initialQuery !== undefined);
   const [query, setQuery] = useState(initialQuery ?? '');
 
@@ -194,6 +198,7 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
       if (!here) return;
       all.forEach((v) => v.setValue(1));
       setSettled(true);
+      if (IPHONE) setFresh(true);
     });
     return () => {
       here = false;
@@ -238,7 +243,7 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
   });
 
   return (
-    <View style={StyleSheet.absoluteFill} testID="more-sheet-layer" onLayout={(e) => setRoom(e.nativeEvent.layout.height)}>
+    <View key={fresh ? 'fresh' : 'wave'} style={StyleSheet.absoluteFill} testID="more-sheet-layer" onLayout={(e) => setRoom(e.nativeEvent.layout.height)}>
       <Animated.View style={[StyleSheet.absoluteFill, still ? null : { opacity: settled ? 1 : backdrop }]}>
         <Pressable testID="more-backdrop" accessibilityRole="button" accessibilityLabel={labels.close} onPress={onClose} style={[StyleSheet.absoluteFill, styles.backdrop]} />
       </Animated.View>
