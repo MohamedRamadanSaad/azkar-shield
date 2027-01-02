@@ -68,6 +68,12 @@ export const NUMBER_ROOM_EM = 450 / 2048 - NUMBER_CUT_EM;
  */
 export const bigNumber = (word: string, fontFamily: string) => fontFamily === FONTS.mushaf && word.includes('\u06DD');
 
+/**
+ * The width of an ayah number drawn without its word (« ۝٤٧» and `trail` no-break spaces), in em of the
+ * Complex's font: given to its box, because a phone may measure the lone number wider (its digits beside it).
+ */
+export const signEm = (trail: number) => (1595 + 450 * (trail + 2)) / 2048;
+
 /** The no-break spaces after a word: its trail, and one more for a larger ayah number. */
 const trailOf = (d: Pick<WordDraw, 'word' | 'trail' | 'fontFamily'>) => d.trail + (bigNumber(d.word, d.fontFamily) ? 1 : 0);
 
@@ -212,9 +218,12 @@ export function QuranWordText({ draw, style, boxStyle, ...textProps }: Props) {
       {/* The Text under the drawing is kept for its size, the taps and TalkBack, at no opacity: on Mohamed's
           phone (Galaxy S24 Ultra) a transparent ink did not always take, and the Text showed through the
           drawing as a second, blurred copy of the word (20 Dec, page 293). */}
+      {/* One piece, number and all: a number in a Text of its own (the regular weight of a bold word's) is
+          measured as digits beside the medallion on phones that do not take it for Arabic script alone, and
+          the word's box grew with it. The weights have the same widths, and nothing of this Text is seen. */}
       <Text allowFontScaling={false} {...textProps} style={[style, styles.clear, styles.unseen]}>
         {lead}
-        {draw.bold ? <BoldWord text={draw.word} /> : draw.word}
+        {draw.word}
         {big ? NBSP.repeat(trailOf(draw)) : trail}
       </Text>
       {/* A plain View that lets every touch through to the Text: the native view alone did not (an Expo view
