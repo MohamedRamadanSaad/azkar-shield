@@ -1,4 +1,4 @@
-/** «سحابة درع المسلم الصوتية»: the list from sabil-elmomneen.org, kept for the next opening, and each clip's file kept under the app's documents. */
+/** «المكتبة الصوتية»: the list from sabil-elmomneen.org, kept for the next opening, and each clip's file kept under the app's documents. */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File, Paths } from 'expo-file-system';
 import { ACADEMY_URL } from '../domain/academy';

@@ -15,8 +15,6 @@ import { spot } from '../tour/spots';
 export interface TabItem<K extends string> {
   key: K;
   label: string;
-  /** A shorter label shown under the icon when the full one would not fit («سحابة درع المسلم»); `label` stays its spoken name. */
-  short?: string;
   icon: IconName;
   /** The section's colour (design ب): the icon in it, and the selected pill filled with it. */
   color?: string;
@@ -118,8 +116,7 @@ function TabBarView<K extends string>({ items, active, onChange, tokens, rtl, bo
               const { x: at, width: w } = e.nativeEvent.layout;
               setBoxes((b) => (b[item.key]?.x === at && b[item.key]?.w === w ? b : { ...b, [item.key]: { x: at, w } }));
             }}
-            // One with a long name gives way first where the bar is narrow, and the others keep their size.
-            style={[styles.tab, item.short !== undefined && styles.long]}
+            style={styles.tab}
           >
             <View style={styles.iconBox}>
               {/* The dot sits on the icon's top corner (a percentage inset drifted to the tab's edge on Android, Mohamed 12 Dec). */}
@@ -139,7 +136,7 @@ function TabBarView<K extends string>({ items, active, onChange, tokens, rtl, bo
               </View>
             </View>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} maxFontSizeMultiplier={1.1} style={[styles.label, { color: selected ? tokens.ink : tokens.muted }, selected && styles.labelOn]}>
-              {item.short ?? item.label}
+              {item.label}
             </Text>
           </Pressable>
         );
@@ -155,7 +152,6 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
   pill: { position: 'absolute', top: 8, start: 0, width: PILL_W, height: PILL_H, borderRadius: PILL_H / 2 },
   tab: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 44, minHeight: 52, alignItems: 'center', justifyContent: 'flex-start', gap: 4 },
-  long: { flexShrink: 5 },
   iconWrap: { alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: -4, end: -7, width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
   count: { position: 'absolute', top: -7, start: 13, minWidth: 19, height: 19, borderRadius: 10, borderWidth: 2, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },

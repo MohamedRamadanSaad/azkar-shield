@@ -90,7 +90,7 @@ export const ICONS = {
   palette: 'M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-.6-.3-1-.6-1.4-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3zM7.5 12a1 1 0 1 0 0 .01M10 7.5a1 1 0 1 0 0 .01M14.5 7.5a1 1 0 1 0 0 .01M17 11a1 1 0 1 0 0 .01',
   // «مكتبة المواقع الإسلامية» and its sections (Tabler icons, MIT).
   world: 'M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0M3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 0 0 0 18M12.5 3a17 17 0 0 1 0 18',
-  /** «سحابة درع المسلم الصوتية» (Mohamed, 2 Jan 2027, design ج): the headphones around a cloud with a wave of sound; the cloud and the cups are in LAYERS. */
+  /** «المكتبة الصوتية» (Mohamed, 2 Jan 2027, design ج): the headphones around a cloud with a wave of sound; the cloud and the cups are in LAYERS. */
   cloudSound: 'M3.3 12.4V11.2a8.7 8.7 0 0 1 17.4 0v1.2M8.6 12.8v2.2M10.9 11.6v4.6M13.2 12.3v3.2M15.4 13.1v1.6',
   headphones: 'M4 15a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-1a2 2 0 0 1 -2 -2l0 -3M15 15a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-1a2 2 0 0 1 -2 -2l0 -3M4 15v-3a8 8 0 0 1 16 0v3',
   book: 'M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12M19 16h-12a2 2 0 0 0 -2 2M9 8h6',

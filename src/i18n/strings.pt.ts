@@ -1142,9 +1142,7 @@ export const pt: Strings = {
   marqoom: { title: 'Marqoom', soon: 'Em breve' },
   /** «مختارات صوتية» (28 Dec). */
   clips: {
-    title: 'Nuvem de áudio do Escudo do Muçulmano',
-    /** Under its icon in the bar. */
-    tab: 'Nuvem de áudio',
+    title: 'Audioteca',
     lead: 'Clipes de áudio escolhidos para si: oiça-os e use os que lhe agradarem como alarme antes da oração ou no lembrete dos adhkar.',
     refresh: 'Carregar novidades',
     loading: 'A carregar a lista…',
@@ -1403,8 +1401,8 @@ export const pt: Strings = {
       less: 'Menos um minuto',
       more: 'Mais um minuto',
       sound: 'Som',
-      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Nuvem de áudio', ringtone: 'Toque do telemóvel', file: 'Ficheiro de áudio' },
-      soundHints: { adhan: 'O muezim escolhido nas definições', takbir: 'Os dois primeiros takbirs do muezim escolhido', suggested: 'Da «Nuvem de áudio» na barra inferior', ringtone: 'Escolhido entre os toques do telemóvel', file: 'Dos ficheiros do telemóvel' },
+      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Audioteca', ringtone: 'Toque do telemóvel', file: 'Ficheiro de áudio' },
+      soundHints: { adhan: 'O muezim escolhido nas definições', takbir: 'Os dois primeiros takbirs do muezim escolhido', suggested: 'Da «Audioteca» na barra inferior', ringtone: 'Escolhido entre os toques do telemóvel', file: 'Dos ficheiros do telemóvel' },
       notPicked: 'Nenhum',
       pick: 'Escolher',
       duration: 'Duração',

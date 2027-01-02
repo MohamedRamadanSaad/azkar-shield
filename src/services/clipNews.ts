@@ -1,5 +1,5 @@
 /**
- * How many clips of «سحابة درع المسلم الصوتية» are new to him (Mohamed, 2 Jan 2027: «يكون في رقم ظاهر على الصوتيات الإسلامية في المزيد»):
+ * How many clips of «المكتبة الصوتية» are new to him (Mohamed, 2 Jan 2027: «يكون في رقم ظاهر على الصوتيات الإسلامية في المزيد»):
  * those the site has that he has not had before him in the page. Asked for at the opening and when the app is in front again,
  * not more than once in ten minutes; without internet the last list stands. It never fails to its callers.
  */

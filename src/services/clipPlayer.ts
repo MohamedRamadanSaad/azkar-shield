@@ -1,5 +1,5 @@
 /**
- * «سحابة درع المسلم الصوتية» heard as a list (Mohamed, 1 Jan: «زي ساوند كلاود… اقفل الموبايل وهو يظل شغال لو نزلت
+ * «المكتبة الصوتية» heard as a list (Mohamed, 1 Jan: «زي ساوند كلاود… اقفل الموبايل وهو يظل شغال لو نزلت
  * التطبيق تحت ايضا»): a clip is streamed from the site, or played from the phone when it is there, and the
  * one after it follows. One player for the whole app; it plays on with the phone locked or the app
  * left, with the phone's own media controls, and from page to page (Mohamed, 2 Jan 2027: «لو روحت للرئيسية… عاوزه يظل

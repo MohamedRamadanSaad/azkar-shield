@@ -1,5 +1,5 @@
 /**
- * «سحابة درع المسلم الصوتية» (Mohamed, 28 Dec to 2 Jan; board «clips», design ب), in the bar at the foot: the sounds he
+ * «المكتبة الصوتية» (Mohamed, 28 Dec to 2 Jan; board «clips», design ب), in the bar at the foot: the sounds he
  * offers, from the panel of sabil-elmomneen.org, under the parts he names there. A clip is heard at once without bringing
  * it whole, a touch on its wave
  * goes to any moment of it, the next follows it, and it plays on with the phone locked (services/clipPlayer). The bell puts it on an

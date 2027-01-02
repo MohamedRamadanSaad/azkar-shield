@@ -711,7 +711,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
           { key: 'azkar', label: t.tabs.azkar, icon: 'azkar', color: SECTION_COLORS.azkar },
           { key: 'quran', label: t.tabs.quran, icon: 'quran', color: SECTION_COLORS.quran },
           { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha', color: SECTION_COLORS.misbaha },
-          { key: 'clips', label: t.clips.title, short: t.clips.tab, icon: 'cloudSound', color: SECTION_COLORS.clips, count: page === 'home' || page === 'more' ? (uiLang === 'ar' ? '٣' : uiLang === 'ur' ? '۳' : '3') : undefined },
+          { key: 'clips', label: t.clips.title, icon: 'cloudSound', color: SECTION_COLORS.clips, count: page === 'home' || page === 'more' ? (uiLang === 'ar' ? '٣' : uiLang === 'ur' ? '۳' : '3') : undefined },
           { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more, dot: !settings.riyadh.seen },
         ]}
         active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'hadith' || tab === 'riyadh' || tab === 'kunuz' || tab === 'kunuz-sites' || tab === 'hisn' || tab === 'library' ? 'more' : tab === 'letters' ? 'home' : tab}
@@ -917,7 +917,7 @@ function AcademyPage() {
           { key: 'azkar', label: t.tabs.azkar, icon: 'azkar', color: SECTION_COLORS.azkar },
           { key: 'quran', label: t.tabs.quran, icon: 'quran', color: SECTION_COLORS.quran },
           { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha', color: SECTION_COLORS.misbaha },
-          { key: 'clips', label: t.clips.title, short: t.clips.tab, icon: 'cloudSound', color: SECTION_COLORS.clips, count: page === 'home' || page === 'more' ? (uiLang === 'ar' ? '٣' : uiLang === 'ur' ? '۳' : '3') : undefined },
+          { key: 'clips', label: t.clips.title, icon: 'cloudSound', color: SECTION_COLORS.clips, count: page === 'home' || page === 'more' ? (uiLang === 'ar' ? '٣' : uiLang === 'ur' ? '۳' : '3') : undefined },
           { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more },
         ]}
         active="more"
