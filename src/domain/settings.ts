@@ -31,7 +31,9 @@ export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الري�
 
 export const WIDGET_THEMES: readonly WidgetTheme[] = ['dark', 'light'];
 
-export const SETTINGS_VERSION = 10;
+export const SETTINGS_VERSION = 11;
+/** Saved by a version before this one (none at all counts as before). */
+const before = (s: Partial<Settings>, version: number): boolean => typeof s.settingsVersion !== 'number' || s.settingsVersion < version;
 export const DEFAULT_FAJR_ADHAN: PrayerAdhan = { source: 'muezzin', muezzin: 'october' };
 export const SUNRISE_ALERTS: readonly SunriseAlert[] = ['notify', 'vibrate', 'silent'];
 export const REMINDER_MINUTES = { min: 0, max: 120 } as const;
@@ -95,9 +97,9 @@ export const DEFAULT_SETTINGS: Settings = {
   // Fajr has an adhan of its own from the start: Sheikh Mohamed Omran's (Mohamed, 1 Jan).
   prayerAdhan: { fajr: DEFAULT_FAJR_ADHAN, dhuhr: null, asr: null, maghrib: null, isha: null },
   preAlarms: NO_PRE_ALARMS,
+  // Twenty minutes before sunrise and before Maghrib, for everyone (Mohamed, 2 Jan 2027).
   reminders: {
-    m: { on: true, anchor: 'after', minutes: 15 },
-    // Mohamed, 20 Dec: the evening reminder on by default, 20 minutes before Maghrib.
+    m: { on: true, anchor: 'before', minutes: 20 },
     e: { on: true, anchor: 'before', minutes: 20 },
   },
   azkarAlertInWidget: true,
@@ -335,12 +337,12 @@ export function cleanPrayerAdhan(raw: unknown): PrayerAdhan | null {
 
 /**
  * Sheikh Mohamed Omran's adhan becomes Fajr's on every phone, once, with the update to version 10 (Mohamed, 1 Jan: «المرة
- * الجاية بس»). It is kept with the new version, so whoever changes it afterwards keeps his choice for good.
+ * الجاية بس»), and once more with version 11 (2 Jan: «تخليه ديفولت بالقوة»: on his own phone it was not heard). It is kept with
+ * the new version, so whoever changes it afterwards keeps his choice for good.
  */
 function migrateFajrAdhan(s: Partial<Settings>): Record<PrayerId, PrayerAdhan | null> {
   const kept = cleanPrayerAdhans(s.prayerAdhan);
-  const beforeV10 = typeof s.settingsVersion !== 'number' || s.settingsVersion < 10;
-  return beforeV10 ? { ...kept, fajr: DEFAULT_FAJR_ADHAN } : kept;
+  return before(s, 11) ? { ...kept, fajr: DEFAULT_FAJR_ADHAN } : kept;
 }
 
 function cleanPrayerAdhans(raw: unknown): Record<PrayerId, PrayerAdhan | null> {
@@ -374,8 +376,6 @@ function cleanPreAlarms(p: unknown, clips: readonly KeptClip[]): Record<PrayerId
 /** Settings before v4 had one switch per reminder and one shared "minutes after". */
 type LegacyFields = { morningReminder?: unknown; eveningReminder?: unknown; reminderOffsetMin?: unknown; vibrate?: unknown };
 
-/** The evening reminder's default before version 6 (15 minutes after Asr). */
-const OLD_EVENING_DEFAULT: AzkarReminder = { on: true, anchor: 'after', minutes: 15 };
 
 /**
  * Settings saved before version 6 that still hold the old evening default (on, 15 minutes after Asr)
@@ -388,8 +388,8 @@ const OLD_EVENING_DEFAULT: AzkarReminder = { on: true, anchor: 'after', minutes:
  * version 7 a saved choice is kept, and a switched-off one stays off.
  */
 function mergeNudge(s: Partial<Settings>): boolean {
-  const beforeV7 = typeof s.settingsVersion !== 'number' || s.settingsVersion < 7;
-  if (beforeV7) return true;
+  // And once more with version 11 (Mohamed, 2 Jan 2027: «مفتوح ديفولت عند كل الناس، اللي قبل واللي هينزلوا»).
+  if (before(s, 11)) return true;
   return typeof s.azkarNudge === 'boolean' ? s.azkarNudge : DEFAULT_SETTINGS.azkarNudge;
 }
 
@@ -406,10 +406,9 @@ function mergeHidden(s: Partial<Settings>): readonly string[] {
 
 function mergeReminder(raw: unknown, kind: SessionKind): AzkarReminder {
   const r = readReminder(raw, kind);
-  const s = (raw ?? {}) as Partial<Settings>;
-  const beforeV6 = typeof s.settingsVersion !== 'number' || s.settingsVersion < 6;
-  const untouched = kind === 'e' && r.on === OLD_EVENING_DEFAULT.on && r.anchor === OLD_EVENING_DEFAULT.anchor && r.minutes === OLD_EVENING_DEFAULT.minutes;
-  return beforeV6 && untouched && raw ? DEFAULT_SETTINGS.reminders.e : r;
+  // On every phone, once, with version 11: on, and twenty minutes before the end of its time (Mohamed, 2 Jan 2027). Its sound
+  // stays as it was chosen, and whoever changes the rest afterwards keeps his choice.
+  return before((raw ?? {}) as Partial<Settings>, 11) ? { ...r, ...DEFAULT_SETTINGS.reminders[kind] } : r;
 }
 
 function readReminder(raw: unknown, kind: SessionKind): AzkarReminder {

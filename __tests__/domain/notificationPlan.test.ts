@@ -25,7 +25,7 @@ describe('planNotifications', () => {
     expect(ids).not.toContain('2026-11-19:azkar-m');
   });
 
-  it('places the morning reminder 15 minutes after Fajr and the evening one 20 minutes before Maghrib', () => {
+  it('places the morning reminder 20 minutes before sunrise and the evening one 20 minutes before Maghrib (Mohamed, 2 Jan)', () => {
     const times = computeDayTimes(NOW, DEFAULT_SETTINGS.location);
     const plan = planNotifications(NOW, DEFAULT_SETTINGS, 1);
     const evening = plan.find((p) => p.kind === 'azkar-e')!;
@@ -33,7 +33,7 @@ describe('planNotifications', () => {
     const tomorrow = planNotifications(new Date(2026, 10, 20, 0, 30), DEFAULT_SETTINGS, 1);
     const morning = tomorrow.find((p) => p.kind === 'azkar-m')!;
     const times20 = computeDayTimes(new Date(2026, 10, 20, 12), DEFAULT_SETTINGS.location);
-    expect(morning.at.getTime() - times20.fajr.getTime()).toBe(15 * 60000);
+    expect(times20.sunrise.getTime() - morning.at.getTime()).toBe(20 * 60000);
   });
 
   it('skips silent prayers and keeps the chosen kind for others', () => {
@@ -155,16 +155,17 @@ describe('vibrating azkar reminders', () => {
   const at = new Date(2026, 10, 19, 0, 30);
   const times = computeDayTimes(at, DEFAULT_SETTINGS.location);
 
-  it('is on by default (Mohamed, 20 Dec): turned on once for settings saved before v7, then a stored choice survives', () => {
+  it('is on by default (Mohamed, 20 Dec): turned on once more for every phone with v11 (2 Jan), then a stored choice survives', () => {
     expect(DEFAULT_SETTINGS.azkarNudge).toBe(true);
     expect(mergeSettings(undefined).azkarNudge).toBe(true);
-    // Saved before v7 with the old default (off): on once.
+    // Saved before v11, whatever it was: on once.
     expect(mergeSettings({ settingsVersion: 6, azkarNudge: false } as never).azkarNudge).toBe(true);
     expect(mergeSettings({ settingsVersion: 6 } as never).azkarNudge).toBe(true);
-    // From v7 a choice is kept, off included.
-    expect(mergeSettings({ settingsVersion: 7, azkarNudge: false } as never).azkarNudge).toBe(false);
-    expect(mergeSettings({ settingsVersion: 7, azkarNudge: true } as never).azkarNudge).toBe(true);
-    expect(mergeSettings({ settingsVersion: 7, azkarNudge: 'yes' } as never).azkarNudge).toBe(true);
+    expect(mergeSettings({ settingsVersion: 10, azkarNudge: false } as never).azkarNudge).toBe(true);
+    // From v11 a choice is kept, off included.
+    expect(mergeSettings({ settingsVersion: 11, azkarNudge: false } as never).azkarNudge).toBe(false);
+    expect(mergeSettings({ settingsVersion: 11, azkarNudge: true } as never).azkarNudge).toBe(true);
+    expect(mergeSettings({ settingsVersion: 11, azkarNudge: 'yes' } as never).azkarNudge).toBe(true);
     const off = { ...before, azkarNudge: false };
     expect(nudgesFor(planNotifications(at, off, 1), off)).toEqual([]);
   });

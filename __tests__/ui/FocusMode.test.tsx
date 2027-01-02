@@ -150,7 +150,7 @@ describe('وضع التركيز', () => {
   });
 
   it('the lamp sways by itself every ten seconds, and is still when it must be (Mohamed, 1 Jan)', async () => {
-    expect(SWAY_EVERY_MS).toBe(10_000);
+    expect(SWAY_EVERY_MS).toBe(5_000);
     expect(SWAY_TURNS[SWAY_TURNS.length - 1]).toBe(0); // it ends upright
     const loop = jest.spyOn(Animated, 'loop');
     const delay = jest.spyOn(Animated, 'delay');

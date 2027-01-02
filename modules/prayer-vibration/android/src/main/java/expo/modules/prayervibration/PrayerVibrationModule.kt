@@ -194,6 +194,11 @@ class PrayerVibrationModule : Module() {
       AdhanGuard.until(context).toDouble()
     }
 
+    // How the last adhan came (its JSON), or null.
+    Function("lastAdhan") {
+      AdhanGuard.last(context)
+    }
+
     Function("serviceRunning") {
       AdhanService.running
     }

@@ -74,6 +74,7 @@ import { useReviewPrompt } from './shell/useReviewPrompt';
 import { DECOR_TEXT } from '../i18n/decor';
 import { Celebration } from './decor/Celebration';
 import { DecorStrip } from './decor/DecorStrip';
+import { useClipNews } from './clips/useClipNews';
 import { useDecorFresh, useDecorNow, useParty, useWordsNow } from './decor/useDecor';
 import { WordsLine } from './decor/WordsLine';
 import { rateInStore } from '../services/reviewPrompt';
@@ -112,7 +113,7 @@ export const MORE_AGAIN_MS = 500;
 
 export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt, azkarOpens, adhanArrivals, covered = false }: Props) {
   const { snapshot, settings, updateSettings, now } = useApp();
-  const { t, rtl, tokens, lang } = useUi();
+  const { t, f, rtl, tokens, lang } = useUi();
   // The page shown, and the pages behind it for the phone's back button.
   const [nav, setNav] = useState<Nav<Route>>({ route: { name: 'home' }, history: [] });
   const route = nav.route;
@@ -238,6 +239,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   // «الإعلانات والزينة» (Mohamed, 1 Jan): the bunting of the occasion on the pages, its celebration once a day and at a
   // press on the lantern, and the moving words on home. What shows is chosen on the site.
   useDecorFresh();
+  const newClipCount = useClipNews();
   const decorNow = useDecorNow(settings.decor, now);
   const wordsNow = useWordsNow(now);
   const party = useParty(decorNow, now, covered || !atHome || !!adhanFor || moreOpen || !settings.onboarded || !!win || discovering || tour);
@@ -293,7 +295,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   useHardwareBack(goBackOne);
 
   // The same list until something in it changes, so the bar is not drawn again with every page (memo in TabBar).
-  const fresh = !settings.riyadh.seen || !settings.wird.seen || !settings.library.seen;
+  const fresh = !settings.riyadh.seen || !settings.wird.seen || !settings.library.seen || newClipCount > 0;
   const tabs = useMemo<TabItem<TabKey>[]>(() => [
     { key: 'home', label: t.tabs.home, icon: 'home', color: SECTION_COLORS.home },
     { key: 'azkar', label: t.tabs.azkar, icon: 'azkar', color: SECTION_COLORS.azkar },
@@ -356,7 +358,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     { key: 'talib', label: t.talib.title, icon: 'book' as const, group: 'programs' as const, color: SECTION_COLORS.talib, selected: isTalib(route), onPress: openTalib },
     { key: 'academy', label: t.academy, icon: 'school' as const, group: 'programs' as const, color: SECTION_COLORS.academy, selected: route.name === 'academy', onPress: () => go({ name: 'academy', view: { at: 'home' }, back: route.name === 'academy' ? route.back : route }) },
     // «صوتيات إسلامية» (Mohamed, 1 Jan: «هسميها صوتيات إسلامية وهخليها في البرامج»).
-    { key: 'clips', label: t.clips.title, icon: 'headphones' as const, group: 'programs' as const, color: SECTION_COLORS.clips, selected: route.name === 'clips', onPress: () => go({ name: 'clips' }) },
+    { key: 'clips', label: t.clips.title, icon: 'headphones' as const, group: 'programs' as const, color: SECTION_COLORS.clips, badge: newClipCount ? f.num(newClipCount) : undefined, selected: route.name === 'clips', onPress: () => go({ name: 'clips' }) },
     // «مرقوم» beside the academies, dimmed until it opens (Mohamed, 27 Dec).
     { key: 'marqoom', label: t.marqoom.title, icon: 'world' as const, group: 'programs' as const, art: <MarqoomIcon size={38} />, soon: t.marqoom.soon, selected: false, onPress: () => undefined },
     // «طلب نشر كتاب» (Mohamed, 29 Dec): the site's own page, where the owner's number is confirmed and the file is checked.
