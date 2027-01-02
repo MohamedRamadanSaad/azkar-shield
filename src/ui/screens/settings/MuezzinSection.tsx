@@ -1,4 +1,5 @@
 /** Settings, the adhan voice: the muezzins with a preview, an audio file of one's own, and how long the adhan plays. */
+import { IPHONE } from '../../../phone';
 import { Pressable, Text, View } from 'react-native';
 import { callerAt, FAJR_ADHANS, FAJR_SECTION, VOICES } from '../../../data/muezzins';
 import { FajrLine } from '../../components/FajrLine';
@@ -120,7 +121,8 @@ export function MuezzinSection({ playing, onToggle, onPickFile }: { playing: Mue
           );
         })}
       </View>
-      <View style={card}>
+      {/* An iPhone's notification has its own length: thirty seconds at most. */}
+      {IPHONE ? null : <View style={card}>
         <View style={[row, styles.rowStack]}>
           <View style={styles.durationHead}>
             <Text style={title}>{t.settings.adhanDuration}</Text>
@@ -128,7 +130,7 @@ export function MuezzinSection({ playing, onToggle, onPickFile }: { playing: Mue
           </View>
           <Segmented testID="adhan-seconds" label={t.settings.adhanDuration} value={String(settings.adhanSeconds)} onChange={(v) => updateSettings((s) => ({ ...s, adhanSeconds: Number(v) }))} options={ADHAN_SECONDS.map((n) => ({ value: String(n), label: t.settings.preAlarm.seconds(n) }))} colors={seg} fill />
         </View>
-      </View>
+      </View>}
     </>
   );
 }

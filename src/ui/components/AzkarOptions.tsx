@@ -3,6 +3,7 @@
  * azkar page's own settings (CountsEditor's second tab, Mohamed, 25 Dec): the text size, the
  * morning and evening reminders, and the vibrations.
  */
+import { IPHONE } from '../../phone';
 import { StyleSheet, Text, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import { FONT_SIZE, REMINDER_MINUTES, stepFontSize } from '../../domain/settings';
@@ -104,6 +105,8 @@ export function AzkarVibrationRows() {
 export function AzkarNudgeCard() {
   const { settings, updateSettings } = useApp();
   const { t, tokens: c } = useUi();
+  // An iPhone lets no app tap by itself while it is closed.
+  if (IPHONE) return null;
   return (
     <SettingsCard tokens={c}>
       <SwitchRow

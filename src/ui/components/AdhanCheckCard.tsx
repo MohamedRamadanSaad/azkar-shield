@@ -5,11 +5,12 @@
  * system settings).
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { prayerVibration } from '../../../modules/prayer-vibration';
 import type { Settings } from '../../domain/types';
 import { adhanOk, checkAdhan, testAdhan, type AdhanCheck } from '../../services/adhanCheck';
 import { askExactAlarms } from '../../services/notifications';
+import { IPHONE } from '../../phone';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useOnForeground } from '../useOnForeground';
 import { useUi } from '../useUi';
@@ -26,7 +27,7 @@ export interface AdhanCheckDeps {
 const DEFAULT_DEPS: AdhanCheckDeps = {
   run: (s) => checkAdhan(s),
   test: (s) => testAdhan(s),
-  open: (page, channel) => prayerVibration.openSystemPage(page, channel),
+  open: (page, channel) => void (IPHONE ? Linking.openSettings().catch(() => undefined) : prayerVibration.openSystemPage(page, channel)),
   allowExact: () => askExactAlarms(),
 };
 
@@ -111,9 +112,11 @@ export function AdhanCheckCard({ settings, reschedule, deps = DEFAULT_DEPS, keep
             </View>
           ))}
           {/* The maker's own settings that keep the adhan while the app is closed (8 Dec). */}
-          <View style={[styles.problem, { borderTopColor: c.line }]}>
-            <KeepAliveTips deps={keepDeps} testID="adhan-check-keep" />
-          </View>
+          {IPHONE ? null : (
+            <View style={[styles.problem, { borderTopColor: c.line }]}>
+              <KeepAliveTips deps={keepDeps} testID="adhan-check-keep" />
+            </View>
+          )}
           {check.next ? (
             <Pressable
               testID="adhan-check-test"

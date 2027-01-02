@@ -13,6 +13,7 @@ public class PrayerVibrationModule: Module {
   private let pages = DispatchQueue(label: "org.sabil.pdf")
   private var player: AVAudioPlayer?
   private var playing: String?
+  private var starting = false
   private var end: DispatchWorkItem?
 
   public func definition() -> ModuleDefinition {
@@ -26,18 +27,38 @@ public class PrayerVibrationModule: Module {
     Function("isMuted") { () -> Bool in false }
 
     Function("playSound") { (json: String) in
+      // Said to be playing from now, so the adhan screen that asks at once does not think it silent.
+      self.playing = json
+      self.starting = true
       DispatchQueue.main.async { self.play(json) }
     }
     Function("stopSound") {
       DispatchQueue.main.async { self.stop() }
     }
     Function("playingAlarm") { () -> String? in
-      self.player?.isPlaying == true ? self.playing : nil
+      self.starting || self.player?.isPlaying == true ? self.playing : nil
     }
 
     Function("keepScreenOn") { (on: Bool) -> Bool in
       DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = on }
       return true
+    }
+
+    AsyncFunction("makeClip") { (uri: String, whole: Bool) -> String? in
+      Clips.make(uri, whole: whole)
+    }.runOnQueue(pages)
+
+    Function("alarmsState") { () -> String in
+      if #available(iOS 26.0, *) { return AdhanAlarms.state }
+      return "none"
+    }
+    AsyncFunction("askAlarms") { () async -> Bool in
+      if #available(iOS 26.0, *) { return await AdhanAlarms.ask() }
+      return false
+    }
+    AsyncFunction("setAlarms") { (json: String) async -> Double in
+      if #available(iOS 26.0, *) { return await AdhanAlarms.set(json) }
+      return 0
     }
 
     AsyncFunction("pdfCount") { (path: String) -> Int in
@@ -52,9 +73,10 @@ public class PrayerVibrationModule: Module {
   /** One sound: {kind: raw|uri, source, seconds, quiet?, fallback?}, as AlarmSoundService.kt plays it. */
   private func play(_ json: String) {
     stop()
+    defer { starting = false }
     guard let item = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] else { return }
     let source = item["source"] as? String ?? ""
-    let url = item["kind"] as? String == "uri" ? URL(string: source) : Self.shipped(source)
+    let url = item["kind"] as? String == "uri" ? URL(string: source).map(Clips.resolved) : Self.shipped(source)
     guard let at = url ?? (item["fallback"] as? String).flatMap(Self.shipped) else {
       // The iqama with no sound of its own: its vibration.
       if item["quiet"] as? String == "buzz" { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }

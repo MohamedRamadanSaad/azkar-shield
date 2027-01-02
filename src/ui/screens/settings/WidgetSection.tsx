@@ -19,6 +19,7 @@ import { renderWidgetFor } from '../../../widget/widgetTaskHandler';
 import { LiveWidgetPreview } from '../../components/LiveWidgetPreview';
 import { SwitchRow } from '../../components/SettingsKit';
 import { Segmented } from '../../components/Segmented';
+import { IPHONE } from '../../../phone';
 import { FONTS, MIN_TOUCH } from '../../theme';
 import { styles, useSettingsLook } from './look';
 
@@ -84,7 +85,7 @@ export function WidgetSection() {
   return (
     <>
       <Text style={h2}>{W.title}</Text>
-      {Platform.OS === 'android' ? (
+      {Platform.OS === 'android' || IPHONE ? (
         <View testID="widget-preview" accessibilityLabel={W.preview} style={local.preview}>
           <LiveWidgetPreview testID="widget-preview-dash" renderWidget={dash} width={pw} height={ph} />
           <LiveWidgetPreview testID="widget-preview-wide" renderWidget={wide} width={pw} height={ph} />

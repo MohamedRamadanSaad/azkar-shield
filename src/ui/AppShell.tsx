@@ -219,7 +219,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     setRoute(view && view.at !== 'home' ? { name: 'academy', view, back: first } : first);
   };
   const win = useAcademyWords(true);
-  const { adhanFor, showAdhan, closeAdhan } = useAdhanScreen(settings.adhanScreen, adhanArrivals);
+  const { adhanFor, showAdhan, closeAdhan } = useAdhanScreen(settings, adhanArrivals);
   const openTalibOf = (target: string) => {
     const open = openTalibTarget(target, settings, dateKey(now));
     if (open.id) updateSettings((x) => ({ ...x, ...switchProgram(x.talib, x.talibPrograms, open.id!) }));

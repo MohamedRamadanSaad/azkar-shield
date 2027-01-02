@@ -5,6 +5,8 @@
  */
 import * as Notifications from 'expo-notifications';
 import { prayerVibration } from '../../modules/prayer-vibration';
+import { IPHONE } from '../phone';
+import { iphoneUntil } from './iphoneAlerts';
 import { adhanScreenItems, planNotifications, type PlannedNotification } from '../domain/notificationPlan';
 import { STRINGS } from '../i18n/strings';
 import type { PrayerId, Settings } from '../domain/types';
@@ -47,16 +49,17 @@ export async function checkAdhan(settings: Settings, now: Date = new Date(), api
     notifications: !!perm.granted,
     exact,
     // HIGH (4) or MAX (5): turned down to medium or lower, it no longer pops up or sounds.
-    channel: next ? { id: channelFor(next, settings), ok: !!channel && (channel.importance ?? 0) >= IMPORTANCE_HIGH } : null,
+    // An iPhone has no channels: what it lets sound is in its own page for the app.
+    channel: next && !IPHONE ? { id: channelFor(next, settings), ok: !!channel && (channel.importance ?? 0) >= IMPORTANCE_HIGH } : null,
     battery: battery.batteryUnrestricted(),
     next: next ? { at: next.at, prayer: next.prayer ?? 'fajr', scheduled: scheduled.some((r) => r.identifier === next.id) } : null,
-    until: battery.guardUntil?.() ? new Date(battery.guardUntil()) : null,
+    until: IPHONE ? iphoneUntil(settings, now, scheduled) : battery.guardUntil?.() ? new Date(battery.guardUntil()) : null,
     allSilent: !next,
   };
 }
 
 /** Everything that can stop the adhan is fine. */
-export const adhanOk = (c: AdhanCheck) => c.notifications && c.exact && !!c.channel?.ok && c.battery && !!c.next?.scheduled;
+export const adhanOk = (c: AdhanCheck) => c.notifications && c.exact && (IPHONE || !!c.channel?.ok) && c.battery && !!c.next?.scheduled;
 
 /** Posts the next adhan a few seconds from now, with its own channel, sound and vibration. Returns false when every prayer is silent. */
 export async function testAdhan(

@@ -28,6 +28,8 @@ import {
   notificationOpens,
   reschedule,
 } from './src/services/notifications';
+import { keepReplanning } from './src/services/iphoneAlerts';
+import { IPHONE } from './src/phone';
 import { sqliteStatsStore } from './src/services/statsDb';
 import { prayerVibration } from './modules/prayer-vibration';
 import { updateWidgets } from './src/services/widgetSync';
@@ -107,7 +109,10 @@ export default function App() {
       reschedule: async (settings: Settings, now: Date) => {
         // The first-launch tour asks for notifications on its adhan card; the system prompt waits for it.
         if (!settings.onboarded) return;
-        if (await ensurePermission()) await reschedule(settings, now);
+        if (await ensurePermission()) {
+          await reschedule(settings, now);
+          if (IPHONE) await keepReplanning();
+        }
       },
       dismissNudges: (until: number) => prayerVibration.dismissNudges(until),
       updateWidgets,

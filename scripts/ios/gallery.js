@@ -100,4 +100,5 @@ globalThis.document = {
   removeEventListener: () => undefined,
 };
 
-require('../screens/gallery');
+if (shot.startsWith('widgets-')) require('./widgetsPage');
+else require('../screens/gallery');

@@ -1,12 +1,15 @@
 /** Settings, alerts: each prayer's alert with its adhan and pre-alarm, sunrise, the adhan screen and vibration. */
 import { Fragment, useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import { prayerVibration } from '../../../../modules/prayer-vibration';
 import { callerAt } from '../../../data/muezzins';
 import { PRAYER_IDS } from '../../../domain/prayerTimes';
 import { SILENCE_AFTER, SILENCE_LASTS } from '../../../domain/silence';
 import type { PrayerId, SunriseAlert } from '../../../domain/types';
+import { alarmsNow } from '../../../services/iphoneAlerts';
 import { askExactAlarms, exactAlarmsAllowed } from '../../../services/notifications';
+import { IPHONE_TEXT } from '../../../i18n/iphone';
+import { IPHONE } from '../../../phone';
 import { useOnForeground } from '../../useOnForeground';
 import { AlarmBell } from '../../components/AlarmBell';
 import { Icon } from '../../components/Icon';
@@ -38,7 +41,21 @@ export function AlertsSection({ onAdhan, onAlarm }: { onAdhan: (id: PrayerId) =>
     setMaySilence(prayerVibration.canSilence());
   });
   const silence = settings.silence;
-  const sunriseBeside = besideTitle((['notify', 'vibrate', 'silent'] as const).map((m) => t.settings.sunriseModes[m]));
+  // «السنن الرواتب بعد الأذان» (Mohamed, 13 Dec, restored 20 Dec).
+  const rawatib = (
+    <SwitchRow
+      tokens={c}
+      title={t.sunnah.settingsShow}
+      hint={t.sunnah.settingsHint}
+      value={settings.rawatib}
+      onChange={(v) => updateSettings((s) => ({ ...s, rawatib: v }))}
+      testID="rawatib-on"
+      last
+    />
+  );
+  // A vibration alone is Android's: an iPhone gives an app none while it is closed.
+  const sunriseModes: readonly SunriseAlert[] = IPHONE ? ['notify', 'silent'] : ['notify', 'vibrate', 'silent'];
+  const sunriseBeside = besideTitle(sunriseModes.map((m) => t.settings.sunriseModes[m]));
   return (
     <>
       <Text style={h2}>{t.settings.alerts}</Text>
@@ -81,9 +98,9 @@ export function AlertsSection({ onAdhan, onAlarm }: { onAdhan: (id: PrayerId) =>
               <Segmented
                 testID="alert-sunrise"
                 label={t.settings.modeA11y(t.settings.sunrise)}
-                value={settings.sunrise.alert}
+                value={IPHONE && settings.sunrise.alert === 'vibrate' ? 'silent' : settings.sunrise.alert}
                 onChange={(alert: SunriseAlert) => updateSettings((s) => ({ ...s, sunrise: { ...s.sunrise, alert } }))}
-                options={(['notify', 'vibrate', 'silent'] as const).map((m) => ({ value: m, label: t.settings.sunriseModes[m] }))}
+                options={sunriseModes.map((m) => ({ value: m, label: t.settings.sunriseModes[m] }))}
                 colors={seg}
                 fill={!sunriseBeside}
               />
@@ -93,6 +110,8 @@ export function AlertsSection({ onAdhan, onAlarm }: { onAdhan: (id: PrayerId) =>
         ))}
       </View>
       <Text style={[styles.hint, { color: c.muted }]}>{t.settings.notifyHint}</Text>
+      {IPHONE ? <IphoneAlerts /> : null}
+      {IPHONE ? null : <>
 
       {/* The next prayer, said once midway between two prayers (Mohamed, 27 Dec). */}
       <SectionTitle tokens={c}>{t.settings.nextPrayer.title}</SectionTitle>
@@ -155,16 +174,7 @@ export function AlertsSection({ onAdhan, onAlarm }: { onAdhan: (id: PrayerId) =>
             </Pressable>
           </View>
         ) : null}
-        {/* «السنن الرواتب بعد الأذان» (Mohamed, 13 Dec, restored 20 Dec). */}
-        <SwitchRow
-          tokens={c}
-          title={t.sunnah.settingsShow}
-          hint={t.sunnah.settingsHint}
-          value={settings.rawatib}
-          onChange={(v) => updateSettings((s) => ({ ...s, rawatib: v }))}
-          testID="rawatib-on"
-          last
-        />
+        {rawatib}
       </SettingsCard>
 
       {/* «صامت وقت الصلاة» (Mohamed, 25 Dec): silent after the adhan, then as the phone was. */}
@@ -228,6 +238,50 @@ export function AlertsSection({ onAdhan, onAlarm }: { onAdhan: (id: PrayerId) =>
           last
         />
       </SettingsCard>
+      </>}
+      {IPHONE ? <SettingsCard tokens={c}>{rawatib}</SettingsCard> : null}
+    </>
+  );
+}
+
+/** What an iPhone's notifications can do, and «الأذان كمنبّه» where its system has alarms for apps (iOS 26 and later). */
+function IphoneAlerts() {
+  const { settings, updateSettings, lang, c } = useSettingsLook();
+  const w = IPHONE_TEXT[lang];
+  const [state, setState] = useState(() => prayerVibration.alarmsState());
+  useOnForeground(() => setState(prayerVibration.alarmsState()));
+  return (
+    <>
+      <Text testID="iphone-limits" style={[styles.hint, { color: c.muted }]}>{w.limits}</Text>
+      {state === 'none' ? null : (
+        <>
+          <SectionTitle tokens={c}>{w.alarm.title}</SectionTitle>
+          <SettingsCard tokens={c}>
+            <SwitchRow
+              tokens={c}
+              title={w.alarm.show}
+              hint={settings.adhanAwake && state === 'on' && alarmsNow.failed ? w.alarm.failed : w.alarm.hint}
+              value={settings.adhanAwake && state === 'on'}
+              onChange={(v) => {
+                if (!v || state === 'on') return updateSettings((s) => ({ ...s, adhanAwake: v }));
+                if (state === 'off') return void Linking.openSettings().catch(() => undefined);
+                // Saved after he answers: the alerts are written again with every change.
+                void prayerVibration.askAlarms().then((ok) => {
+                  setState(ok ? 'on' : 'off');
+                  if (ok) updateSettings((s) => ({ ...s, adhanAwake: true }));
+                });
+              }}
+              testID="adhan-alarm-on"
+              last={state !== 'off'}
+            />
+            {state === 'off' ? (
+              <View testID="adhan-alarm-off" style={[styles.allowRow, { borderTopColor: c.line }]}>
+                <Text style={[styles.hint, styles.grow, { color: c.ink }]}>{w.alarm.off}</Text>
+              </View>
+            ) : null}
+          </SettingsCard>
+        </>
+      )}
     </>
   );
 }

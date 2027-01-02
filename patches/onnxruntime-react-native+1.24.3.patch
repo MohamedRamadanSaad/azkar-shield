@@ -143,6 +143,115 @@ index c362e6a..6d16a50 100644
        nativeInstall(jsContext.get(), jsCallInvokerHolder);
        return true;
      } catch (Exception e) {
+diff --git a/node_modules/onnxruntime-react-native/ios/OnnxruntimeModule.h b/node_modules/onnxruntime-react-native/ios/OnnxruntimeModule.h
+index 288876c..56c77ab 100644
+--- a/node_modules/onnxruntime-react-native/ios/OnnxruntimeModule.h
++++ b/node_modules/onnxruntime-react-native/ios/OnnxruntimeModule.h
+@@ -4,9 +4,9 @@
+ #ifndef OnnxruntimeModule_h
+ #define OnnxruntimeModule_h
+ 
+-#import <React/RCTBridgeModule.h>
++#import <Foundation/Foundation.h>
+ 
+-@interface OnnxruntimeModule : NSObject <RCTBridgeModule>
++@interface OnnxruntimeModule : NSObject
+ 
+ @end
+ 
+diff --git a/node_modules/onnxruntime-react-native/ios/OnnxruntimeModule.mm b/node_modules/onnxruntime-react-native/ios/OnnxruntimeModule.mm
+index 8155f92..1429cfe 100644
+--- a/node_modules/onnxruntime-react-native/ios/OnnxruntimeModule.mm
++++ b/node_modules/onnxruntime-react-native/ios/OnnxruntimeModule.mm
+@@ -1,54 +1,48 @@
+ // Copyright (c) Microsoft Corporation. All rights reserved.
+ // Licensed under the MIT License.
++//
++// درع المسلم: React Native 0.88 has no RCTCxxBridge. The module is a C++ one, registered by its name, and is handed the
++// runtime when JavaScript calls install().
+ 
+ #import "OnnxruntimeModule.h"
+ #include "JsiMain.h"
+ 
+ #import <Foundation/Foundation.h>
+-#import <React/RCTBridge+Private.h>
+-#import <React/RCTUtils.h>
+-#import <ReactCommon/RCTTurboModule.h>
+-#import <jsi/jsi.h>
+-
+-@implementation OnnxruntimeModule
+-
+-@synthesize bridge = _bridge;
++#include <ReactCommon/CxxTurboModuleUtils.h>
++#include <ReactCommon/TurboModule.h>
++#include <jsi/jsi.h>
++
++namespace {
++
++class OnnxruntimeCxxModule : public facebook::react::TurboModule {
++ public:
++  explicit OnnxruntimeCxxModule(std::shared_ptr<facebook::react::CallInvoker> jsInvoker)
++      : TurboModule("Onnxruntime", jsInvoker) {
++    methodMap_["install"] = MethodMetadata{
++        0, [](facebook::jsi::Runtime& runtime, TurboModule& module, const facebook::jsi::Value*, size_t) -> facebook::jsi::Value {
++          auto& self = static_cast<OnnxruntimeCxxModule&>(module);
++          try {
++            self.env_ = onnxruntimejsi::install(runtime, self.jsInvoker_);
++            return facebook::jsi::Value(true);
++          } catch (...) {
++            return facebook::jsi::Value(false);
++          }
++        }};
++  }
+ 
+-static std::shared_ptr<onnxruntimejsi::Env> env;
++ private:
++  std::shared_ptr<onnxruntimejsi::Env> env_;
++};
+ 
+-RCT_EXPORT_MODULE(Onnxruntime)
++}  // namespace
+ 
+-- (void)setBridge:(RCTBridge*)bridge {
+-  _bridge = bridge;
+-}
+-
+-/**
+- * React native binding API to install onnxruntime JSI API
+- */
+-RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install) {
+-  @try {
+-    RCTCxxBridge* cxxBridge = (RCTCxxBridge*)_bridge;
+-    if (cxxBridge == nil) {
+-      return @false;
+-    }
+-
+-    auto jsiRuntime = (facebook::jsi::Runtime*)cxxBridge.runtime;
+-    if (jsiRuntime == nil) {
+-      return @false;
+-    }
+-    auto& runtime = *jsiRuntime;
+-    auto jsiInvoker = _bridge.jsCallInvoker;
+-
+-    env = onnxruntimejsi::install(runtime, jsiInvoker);
+-
+-    return @true;
+-  } @catch (...) {
+-    return @false;
+-  }
+-}
++@implementation OnnxruntimeModule
+ 
+-- (void)dealloc {
+-  env.reset();
+++ (void)load {
++  facebook::react::registerCxxModuleToGlobalModuleMap(
++      "Onnxruntime", [](std::shared_ptr<facebook::react::CallInvoker> jsInvoker) {
++        return std::make_shared<OnnxruntimeCxxModule>(jsInvoker);
++      });
+ }
+ 
+ @end
 diff --git a/node_modules/onnxruntime-react-native/unimodule.json b/node_modules/onnxruntime-react-native/unimodule.json
 deleted file mode 100644
 index c2bd3c0..0000000

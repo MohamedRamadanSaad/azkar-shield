@@ -3,6 +3,7 @@
  * (10, 15, or «تخصيص»: a stepper with a typed number, Mohamed 13 Dec), the sound (the adhan, a takbir, a ringtone of the phone, an audio file),
  * how long it plays, a test, and save. Opened from the bell beside each prayer in settings.
  */
+import { IPHONE } from '../../phone';
 import { adhanOf, muezzinOf } from '../../domain/adhanSound';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -125,7 +126,7 @@ export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
 
         <Text style={[styles.label, { color: c.muted }]}>{t.settings.preAlarm.sound}</Text>
         <View style={styles.choices}>
-          {PRE_ALARM_SOUNDS.map((sound) => {
+          {PRE_ALARM_SOUNDS.filter((sound) => !(IPHONE && sound === 'ringtone')).map((sound) => {
             const on = draft.sound === sound;
             const pickable = sound === 'ringtone' || sound === 'file';
             const sub = pickable && on && draft.pick ? draft.pick.name || t.settings.preAlarm.soundHints[sound] : t.settings.preAlarm.soundHints[sound];
@@ -171,7 +172,7 @@ export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
           ) : null}
         </View>
 
-        {whole ? null : (
+        {whole || IPHONE ? null : (
           <>
             <Text style={[styles.label, { color: c.muted }]}>{t.settings.preAlarm.duration}</Text>
             <Segmented testID="pre-alarm-seconds" label={t.settings.preAlarm.duration} value={String(draft.seconds)} onChange={(v) => setDraft({ ...draft, seconds: Number(v) })} options={PRE_ALARM_SECONDS.map((n) => ({ value: String(n), label: t.settings.preAlarm.seconds(n) }))} colors={seg} fill />

@@ -1,8 +1,9 @@
 /**
- * Android-only native helper: vibrates at prayer times when the ringer is
+ * The iPhone's part is small (ios/PrayerVibrationModule.swift): sounds inside the app, PDF pages, and AlarmKit.
+ * Android's native helper: vibrates at prayer times when the ringer is
  * muted (notification vibration is off in that mode), and gives the vibrating
  * azkar reminder (a light tap every second until the azkar are opened). Absent
- * on iOS and in tests, where every call is a no-op.
+ * in tests, where every call is a no-op.
  */
 import { requireOptionalNativeModule } from 'expo';
 
@@ -50,6 +51,11 @@ interface Native {
   pdfPage?(path: string, page: number, width: number, out: string): Promise<boolean>;
   showCup?(json: string): boolean;
   dismissCup?(id: string): void;
+  /** iPhone only. */
+  makeClip?(uri: string, whole: boolean): Promise<string | null>;
+  alarmsState?(): string;
+  askAlarms?(): Promise<boolean>;
+  setAlarms?(json: string): Promise<number>;
 }
 
 /** A winner's notification as CupNotice.kt draws it. */
@@ -318,6 +324,28 @@ export const prayerVibration = {
     } catch {
       return null;
     }
+  },
+  /**
+   * iPhone: the sound at `uri` as a notification can play it (30 seconds at most), by its name; null when it cannot be
+   * read, or with `whole` when it is longer.
+   */
+  async makeClip(uri: string, whole: boolean): Promise<string | null> {
+    return (await native?.makeClip?.(uri, whole).catch(() => null)) ?? null;
+  },
+  /** iPhone: whether the app may set real alarms. 'none' before iOS 26 and on Android. */
+  alarmsState(): 'none' | 'ask' | 'on' | 'off' {
+    try {
+      return (native?.alarmsState?.() as 'ask' | 'on' | 'off' | undefined) ?? 'none';
+    } catch {
+      return 'none';
+    }
+  },
+  async askAlarms(): Promise<boolean> {
+    return (await native?.askAlarms?.().catch(() => false)) ?? false;
+  },
+  /** iPhone: these alarms and no others. The moment they reach (epoch ms); 0 when none could be set. */
+  async setAlarms(items: readonly { id: string; at: number; title: string; stop: string; sound: string }[]): Promise<number> {
+    return (await native?.setAlarms?.(JSON.stringify(items)).catch(() => 0)) ?? 0;
   },
   /** The azkar were opened: stop vibrating, and drop every reminder ending by `until`. */
   dismissNudges(until: number): void {

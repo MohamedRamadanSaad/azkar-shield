@@ -3,13 +3,14 @@
  * azkar reminder, the adhan screen, notification targets, the app's links, the crash report and
  * the phone's back button. AppShell keeps the state; these only listen and call back.
  */
+import { IPHONE } from '../../phone';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, BackHandler, Linking, Share } from 'react-native';
 import { prayerVibration } from '../../../modules/prayer-vibration';
 import { nudgeSession } from '../../domain/notificationPlan';
 import type { PrayerId, SessionKind, Settings } from '../../domain/types';
 import type { Strings } from '../../i18n/strings';
-import { playingAdhan } from '../../services/adhanPlayback';
+import { continueAdhan, playingAdhan } from '../../services/adhanPlayback';
 import { availableBuild } from '../../services/appUpdate';
 import type { AdhanArrivalSource, AzkarOpenSource } from '../../services/notifications';
 import { purgeRecordings } from '../../services/tasmeeRecordings';
@@ -83,10 +84,16 @@ export function useAzkarNudge(opts: { settings: Settings; now: Date; route: Rout
  * open («إظهار شاشة الأذان»), or when the app comes up while the app itself plays an adhan (once per
  * adhan: closing it leaves that adhan alone).
  */
-export function useAdhanScreen(adhanScreen: boolean, arrivals?: AdhanArrivalSource): { adhanFor: PrayerId | null; showAdhan: (p: PrayerId) => void; closeAdhan: () => void } {
+export function useAdhanScreen(settings: Settings, arrivals?: AdhanArrivalSource): { adhanFor: PrayerId | null; showAdhan: (p: PrayerId) => void; closeAdhan: () => void } {
   const [adhanFor, setAdhanFor] = useState<PrayerId | null>(null);
   const closedAdhan = useRef<string | null>(null);
+  const now = useRef(settings);
+  now.current = settings;
   const closeAdhan = useCallback(() => setAdhanFor(null), []);
+  const showAdhan = useCallback((prayer: PrayerId) => {
+    if (IPHONE) continueAdhan(prayer, now.current);
+    setAdhanFor(prayer);
+  }, []);
   const check = () => {
     const playing = playingAdhan();
     if (playing && closedAdhan.current !== playing.id) {
@@ -96,10 +103,9 @@ export function useAdhanScreen(adhanScreen: boolean, arrivals?: AdhanArrivalSour
   };
   useEffect(check, []); // eslint-disable-line react-hooks/exhaustive-deps
   useOnForeground(check);
-  const screenOn = useRef(adhanScreen);
-  screenOn.current = adhanScreen;
-  useEffect(() => arrivals?.subscribe((prayer) => screenOn.current && setAdhanFor(prayer)), [arrivals]);
-  return { adhanFor, showAdhan: setAdhanFor, closeAdhan };
+  // With the app open an iPhone always shows it: the adhan is the app's to sound then, and here is where it is stopped.
+  useEffect(() => arrivals?.subscribe((prayer) => (IPHONE || now.current.adhanScreen) && showAdhan(prayer)), [arrivals, showAdhan]);
+  return { adhanFor, showAdhan, closeAdhan };
 }
 
 /** A tapped notification: the adhan screen comes first; any other gives way to the tapping azkar. */

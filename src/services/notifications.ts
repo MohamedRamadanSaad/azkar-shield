@@ -23,6 +23,8 @@ import { LETTER_ALERT } from '../domain/letters';
 import { silentWindows, type SilentWindow } from '../domain/silence';
 import type { PrayerId, SessionKind, Settings } from '../domain/types';
 import { adhanPrayerOf } from '../domain/adhanScreen';
+import { iphoneNative, iphoneRequests, type IphoneNative } from './iphoneAlerts';
+import { IPHONE } from '../phone';
 import { prayerVibration, type AdhanGuardList, type AdhanScreenItem } from '../../modules/prayer-vibration';
 import { computeDayTimes, addDays } from '../domain/prayerTimes';
 import { fmt, type Fmt } from '../i18n/format';
@@ -84,10 +86,11 @@ type OS = typeof Platform.OS;
 
 export function configureNotificationHandler(api: NotificationsApi = Notifications): void {
   api.setNotificationHandler({
-    handleNotification: async () => ({
+    handleNotification: async (n) => ({
       shouldShowBanner: true,
       shouldShowList: true,
-      shouldPlaySound: true,
+      // On an iPhone with the app open, the app plays the whole adhan itself (services/adhanPlayback).
+      shouldPlaySound: !(IPHONE && (n.request.content.data as { kind?: unknown } | undefined)?.kind === 'adhan'),
       shouldSetBadge: false,
     }),
   });
@@ -225,7 +228,6 @@ export function vibrationTimes(plan: readonly PlannedNotification[], settings: S
 export function soundFor(p: PlannedNotification, settings: Settings, os: OS): string | false {
   if (p.kind === 'sunrise-vibrate' || p.kind === 'talib' || p.kind === 'talib-quiz' || p.kind === 'rawatib') return false;
   if (p.kind === 'adhan' && customAdhan(settings, p.prayer)) return false;
-  // iOS has no alarm service: the reminder keeps the phone's own sound there.
   if (os === 'android' && reminderSound(p, settings)) return false;
   if (p.kind !== 'adhan' && p.kind !== 'notify' && p.kind !== 'sunrise-notify') return 'default';
   const base = soundBase(muezzinOf(settings, p.prayer), p.prayer, p.kind === 'adhan' ? 'adhan' : 'short');
@@ -407,7 +409,9 @@ async function write(
   api: NotificationsApi = Notifications,
   os: OS = Platform.OS,
   vibration: VibrationSink = prayerVibration,
+  iphone: IphoneNative = iphoneNative,
 ): Promise<number> {
+  if (os === 'ios') return writeIphone(settings, now, api, iphone);
   const plan = planNotifications(now, settings);
   // First, and in one step: whatever cuts the rest short, no adhan is lost.
   if (os === 'android') vibration.setGuard?.(guardList(now, settings, plan));
@@ -420,9 +424,32 @@ async function write(
     vibration.scheduleAdhanScreens?.(adhanScreenItems(plan, settings, STRINGS[settings.language].settings.adhanScreen));
   }
   // Pre-prayer alarms are played by the app itself (above), not by a notification.
-  // iOS keeps at most 64 pending notifications: the regular sunnah (above the cap) is left out there.
-  const notified = plan.filter((p) => !SOUND_ALONE.includes(p.kind) && !(os === 'ios' && (p.kind === 'rawatib' || p.extra)));
+  const notified = plan.filter((p) => !SOUND_ALONE.includes(p.kind));
   for (const p of notified) {
+    await setQuizButtons(p, api);
+    await api.scheduleNotificationAsync(toRequest(p, settings, os));
+  }
+  await sendTests(api);
+  await dropOld(new Set(notified.map((p) => p.id)), api);
+  return notified.length;
+}
+
+/** As above, on an iPhone (services/iphoneAlerts). */
+async function writeIphone(settings: Settings, now: Date, api: NotificationsApi, iphone: IphoneNative): Promise<number> {
+  const requests = await iphoneRequests(settings, now, iphone);
+  const quizzes = new Map(planNotifications(now, settings, 2, Infinity).filter((p) => p.options).map((p) => [p.id, p]));
+  // The old go first here: the phone keeps the soonest 64 of all it is given, so those left over would take the new ones' places.
+  await dropOld(new Set(requests.map((r) => r.identifier!)), api);
+  for (const r of requests) {
+    const quiz = quizzes.get(r.identifier!);
+    if (quiz) await setQuizButtons(quiz, api);
+    await api.scheduleNotificationAsync(r);
+  }
+  await sendTests(api);
+  return requests.length;
+}
+
+async function setQuizButtons(p: PlannedNotification, api: NotificationsApi): Promise<void> {
     if (p.options && api.setNotificationCategoryAsync) {
       try {
         // Each button opens the app on the answer (Mohamed, 16 Dec: «يفتح التطبيق على النتيجة»).
@@ -434,19 +461,22 @@ async function write(
         // Without the buttons the notification still opens the question in the app.
       }
     }
-    await api.scheduleNotificationAsync(toRequest(p, settings, os));
-  }
+}
+
+async function sendTests(api: NotificationsApi): Promise<void> {
   for (const [id, req] of pendingTests) {
     const at = (req.trigger as { date?: Date } | null)?.date;
     if (at && at.getTime() > Date.now()) await api.scheduleNotificationAsync(req);
     else pendingTests.delete(id);
   }
+}
+
+async function dropOld(now: ReadonlySet<string>, api: NotificationsApi): Promise<void> {
   // The new ones took the place of the old under the same names; what is no longer wanted goes last.
   // It used to go first, all of it: closing the app right after opening it left the phone without an
   // adhan (Mohamed, 26 Dec).
-  const wanted = new Set([...notified.map((p) => p.id), ...pendingTests.keys()]);
+  const wanted = new Set([...now, ...pendingTests.keys()]);
   for (const old of await api.getAllScheduledNotificationsAsync()) if (!wanted.has(old.identifier) && !old.identifier.startsWith(LETTER_ALERT)) await api.cancelScheduledNotificationAsync(old.identifier);
-  return notified.length;
 }
 
 /** Which azkar a tapped notification asks to open, if any. */
@@ -489,6 +519,9 @@ export function openTargetOf(data: unknown, action?: string): OpenTarget | null 
   return adhan ? `adhan:${adhan}` : kind === 'wird' ? 'wird' : kind === 'kahf' ? 'kahf' : kind === 'talib' ? (programme ? `talib:${programme}` : 'talib') : kind === 'class' ? 'academy' : azkarKindOf(data);
 }
 
+/** When the adhan's notification that is being opened came (epoch ms). */
+export const adhanCame = { at: 0 };
+
 /** Source of "open this" requests from tapped notifications (cold start included). */
 export interface AzkarOpenSource {
   subscribe(onOpen: (target: OpenTarget) => void): () => void;
@@ -500,8 +533,9 @@ export function notificationOpens(api: ResponseApi = Notifications): AzkarOpenSo
   return {
     subscribe(onOpen) {
       let alive = true;
-      const handle = (data: unknown, action?: string) => {
+      const handle = (data: unknown, action?: string, date?: number) => {
         const target = openTargetOf(data, action);
+        if (date && target?.startsWith('adhan:')) adhanCame.at = date < 1e11 ? date * 1000 : date;
         if (alive && target) onOpen(target);
       };
       // The app may have been started by the tap itself.
@@ -509,11 +543,11 @@ export function notificationOpens(api: ResponseApi = Notifications): AzkarOpenSo
         .getLastNotificationResponseAsync()
         .then((r) => {
           if (!r) return;
-          handle(r.notification.request.content.data, r.actionIdentifier);
+          handle(r.notification.request.content.data, r.actionIdentifier, r.notification.date);
           return api.clearLastNotificationResponseAsync?.();
         })
         .catch(() => undefined);
-      const sub = api.addNotificationResponseReceivedListener((r) => handle(r.notification.request.content.data, r.actionIdentifier));
+      const sub = api.addNotificationResponseReceivedListener((r) => handle(r.notification.request.content.data, r.actionIdentifier, r.notification.date));
       return () => {
         alive = false;
         sub.remove();
@@ -536,7 +570,7 @@ export function adhanArrivals(api: Pick<typeof Notifications, 'addNotificationRe
     subscribe(onAdhan) {
       const sub = api.addNotificationReceivedListener((n) => {
         const data = n.request.content.data as { kind?: unknown; prayer?: unknown } | undefined;
-        if (data?.kind === 'adhan' && typeof data.prayer === 'string' && PRAYER_IDS.includes(data.prayer as PrayerId)) onAdhan(data.prayer as PrayerId);
+        if (data?.kind === 'adhan' && typeof data.prayer === 'string' && PRAYER_IDS.includes(data.prayer as PrayerId)) { adhanCame.at = Date.now(); onAdhan(data.prayer as PrayerId); }
       });
       return () => sub.remove();
     },

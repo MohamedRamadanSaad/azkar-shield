@@ -61,7 +61,7 @@ describe('«الإقامة» (Mohamed, 27 Dec)', () => {
 
   it('is not sent as a notification of the schedule’s', async () => {
     const api = { setNotificationChannelAsync: jest.fn(), deleteNotificationChannelAsync: jest.fn(), getPermissionsAsync: jest.fn(async () => ({ granted: true })), requestPermissionsAsync: jest.fn(async () => ({ granted: true })), getAllScheduledNotificationsAsync: jest.fn(async () => []), cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined), cancelScheduledNotificationAsync: jest.fn(async () => undefined), scheduleNotificationAsync: jest.fn(async () => 'x'), SchedulableTriggerInputTypes: { DATE: 'date' }, AndroidImportance: {}, AndroidNotificationVisibility: {}, AndroidNotificationPriority: {} };
-    await reschedule(S, NOW, api as never);
+    await reschedule(S, NOW, api as never, 'android', { schedule: jest.fn(), scheduleNudges: jest.fn(), scheduleAlarms: jest.fn() });
     expect(api.scheduleNotificationAsync.mock.calls.length).toBeGreaterThan(5);
     expect(JSON.stringify(api.scheduleNotificationAsync.mock.calls)).not.toContain('إقامة');
   });

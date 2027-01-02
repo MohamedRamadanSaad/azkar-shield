@@ -5,7 +5,10 @@
  */
 import * as Notifications from 'expo-notifications';
 import { ADHAN_SOUND_MS, adhanPrayerOf } from '../domain/adhanScreen';
-import type { PrayerId } from '../domain/types';
+import type { PrayerId, Settings } from '../domain/types';
+import { soundBase } from '../data/muezzins';
+import { adhanOf } from '../domain/adhanSound';
+import { adhanCame } from './notifications';
 import { prayerVibration } from '../../modules/prayer-vibration';
 
 export interface AdhanSound {
@@ -41,6 +44,20 @@ export function adhanSound(api: PresentedApi = Notifications, alarm: AlarmApi = 
       }
     },
   };
+}
+
+/**
+ * iPhone: a notification carries thirty seconds of the adhan at most, and it stops when it is pressed. So the app goes on
+ * with the whole adhan itself when its screen opens from it, as Android's sounds to its end.
+ */
+export function continueAdhan(prayer: PrayerId, settings: Settings, now = Date.now(), alarm: Pick<typeof prayerVibration, 'playSound' | 'playingAlarm'> = prayerVibration): boolean {
+  if (now - adhanCame.at > ADHAN_SOUND_MS || adhanPrayerOf(alarm.playingAlarm()) === prayer) return false;
+  adhanCame.at = 0;
+  const a = adhanOf(settings, prayer);
+  const source = a.kind === 'file' ? { kind: 'uri' as const, source: a.file.uri } : { kind: 'raw' as const, source: soundBase(a.muezzin, prayer, 'adhan') };
+  // Its words are for Android's notification; here `open` and the prayer tell the adhan screen what is sounding.
+  alarm.playSound({ ...source, seconds: 0, title: '', body: '', open: 'adhan', prayer });
+  return true;
 }
 
 /** The adhan the alarm service is playing now, if any: its prayer and the item's id. */
