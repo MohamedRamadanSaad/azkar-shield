@@ -63,10 +63,12 @@ export function runThen(motion: Pick<Animated.CompositeAnimation, 'start'>, ms: 
 }
 
 let reduced = false;
+let asked = false;
 try {
   AccessibilityInfo.isReduceMotionEnabled?.()
     ?.then((r) => {
       reduced = r;
+      asked = true;
     })
     .catch(() => undefined);
   AccessibilityInfo.addEventListener?.('reduceMotionChanged', (r: boolean) => {
@@ -75,6 +77,8 @@ try {
 } catch {
   // Not available here (tests, web): motion stays on.
 }
+/** Whether the phone asks for reduced motion, as the app has known it since it opened; null until the phone has said. */
+export const reducedMotion = (): boolean | null => (asked ? reduced : null);
 
 /** Glide the next layout change (move, show, hide) instead of jumping to it. */
 export function softLayout(): void {
