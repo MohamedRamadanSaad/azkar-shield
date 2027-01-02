@@ -26,6 +26,8 @@ const write = () => {
 export const clipPlaces = {
   /** In seconds; 0 when it starts from its beginning. */
   of: (id: string): number => places[id] ?? 0,
+  /** Of the clips whose id begins so, the one heard last that he has not finished. */
+  last: (start: string): string | undefined => Object.keys(places).filter((id) => id.startsWith(start)).pop(),
   subscribe(fn: () => void) {
     subs.add(fn);
     return () => void subs.delete(fn);

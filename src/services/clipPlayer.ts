@@ -8,6 +8,7 @@
  */
 import { createAudioPlaylist, setAudioModeAsync, type AudioPlaylist } from 'expo-audio';
 import { prayerVibration } from '../../modules/prayer-vibration';
+import type { ClipsAt } from '../domain/audioLib';
 import { clipPlaces } from './clipPlaces';
 import { clipVoice } from './oneVoice';
 import { listenController } from './quranListen';
@@ -19,6 +20,8 @@ export interface ClipTrack {
   readonly title: string;
   readonly artist: string;
   readonly secs: number;
+  /** Where in the library he played it from: the page opens there again. */
+  readonly place?: ClipsAt;
 }
 export interface ClipPlay {
   readonly state: 'idle' | 'loading' | 'playing' | 'paused' | 'failed';
@@ -101,7 +104,7 @@ const watch = () => {
 };
 
 /**
- * Plays the first of them from this place (0 to 1 of it), or from where he stopped in it, and the others after it. The phone's
+ * Plays the first of them from this moment of it (in seconds), or from where he stopped in it, and the others after it. The phone's
  * own player has the app's name for its title (Mohamed, 2 Jan 2027), and the clip's under it.
  */
 export async function playClips(app: string, queue: readonly ClipTrack[], from?: number): Promise<void> {
@@ -119,7 +122,7 @@ export async function playClips(app: string, queue: readonly ClipTrack[], from?:
   const show = (i: number, more: Partial<ClipPlay>) => set({ state: 'loading', track: queue[i], at: 0, length: queue[i].secs, ...more });
   if (from === undefined) await clipPlaces.load();
   if (turn !== mine) return;
-  const start = from === undefined ? clipPlaces.of(first.id) : from * first.secs;
+  const start = from === undefined ? clipPlaces.of(first.id) : from;
   show(0, { at: start });
   await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => undefined);
   if (turn !== mine) return;

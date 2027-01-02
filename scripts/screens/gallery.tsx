@@ -73,6 +73,10 @@ import { AllBooksScreen, LibraryScreen } from '../../src/ui/library/LibraryScree
 import { ReaderScreen } from '../../src/ui/library/ReaderScreen';
 import { LIBRARY_TEXT } from '../../src/i18n/library';
 import { ALERT_SOUNDS } from '../../src/data/alertSounds';
+import AUDIO_DEMO from './audioDemo.json';
+import { CLIPS_HOME, type ClipsAt } from '../../src/domain/audioLib';
+import { AUDIO_LIB_TEXT } from '../../src/i18n/audioLib';
+import { clipMarks } from '../../src/services/clipMarks';
 import { showClip } from '../../src/services/clipPlayer';
 import { ClipsScreen } from '../../src/ui/screens/ClipsScreen';
 import { KunuzScreen, KunuzSectionScreen } from '../../src/ui/screens/KunuzScreen';
@@ -451,8 +455,10 @@ function GalleryWordSheet({ g, at, count, page, dark, pair, word }: { g: number;
 
 /** One after the other, each once it is there. */
 const NO_STEPS: string[] = [];
+/** Where the page of the sounds is. */
+const CLIPS_AT: Record<string, ClipsAt> = { 'clips-part': { lib: 'i', tag: 'ibtihal' }, 'clips-lib': { lib: 'f' }, 'clips-menu-fiqh': { lib: 'a' }, 'clips-item': { lib: 'q', item: 728787 }, 'clips-marks': { lib: 'marks' } };
 const CLIP_STEPS: Record<string, string[]> = {
-  'clips-part': ['clip-tab-ibtihal'],
+  'clips-menu-fiqh': ['audio-lib-f'],
   'clips-remove': ['clip-keep-eid1'],
   'clips-sheet': ['clip-use-jamanahum'],
   'clips-time': ['clip-use-jamanahum', 'clip-to-dhuhr'],
@@ -632,7 +638,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
   // As AppShell: «برامجي» has its title, the back button and «المهملات» beside dark mode (21 Dec).
   const talibList = page.startsWith('talib-programs');
   const decorNow = useDecorNow(false, new Date());
-  const stage = useStage({ now: NOW, home: tab === 'home' && page.startsWith('home-stage'), busy: false, rtl, onOpen: noop });
+  const stage = useStage({ now: NOW, home: tab === 'home' && page.startsWith('home-stage'), busy: false, rtl, words: { article: LETTERS_TEXT[uiLang].fresh, bell: t.topBar.alerts }, onOpen: noop });
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
       {/* As AppShell: the pattern behind every page but the mushaf's paper. */}
@@ -643,7 +649,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
       {/* The calendar draws its own header (its views sit in the title row). */}
       {top && tab !== 'calendar' && tab !== 'hisn' ? (
         <TopBar
-          title={tab === 'letters' ? LETTERS_TEXT[uiLang][/-(all|ten|end|saved)$/.test(page) ? 'all' : 'title'] : tab === 'library' ? LIBRARY_TEXT[uiLang].title : talibList ? t.talib.myPrograms : talibRoad ? settings.talib.title || t.talib.title : tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : tab === 'clips' ? t.clips.title : tab === 'kunuz' ? t.kunuz.title : tab === 'kunuz-sites' ? t.kunuz.sections.aqeedah : t.tabs[tab]}
+          title={tab === 'letters' ? LETTERS_TEXT[uiLang][/-(all|ten|end|saved)$/.test(page) ? 'all' : 'title'] : tab === 'library' ? LIBRARY_TEXT[uiLang].title : talibList ? t.talib.myPrograms : talibRoad ? settings.talib.title || t.talib.title : tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : tab === 'clips' ? AUDIO_LIB_TEXT[uiLang].libs[(CLIPS_AT[page] ?? CLIPS_HOME).lib] : tab === 'kunuz' ? t.kunuz.title : tab === 'kunuz-sites' ? t.kunuz.sections.aqeedah : t.tabs[tab]}
           // As AppShell: the programme's settings on its road.
           extra={
             talibList ? (
@@ -660,13 +666,13 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
             ) : undefined
           }
           extraFits={talibList ? rtl : tab === 'library' || talibRoad || tab === 'misbaha' || tab === 'home'}
-          onBack={talibList || tab === 'letters' ? noop : undefined}
+          onBack={talibList || tab === 'letters' || page === 'clips-item' || page === 'clips-marks' ? noop : undefined}
           tokens={tokens}
           darkA11y={t.topBar.light}
           onToggleDark={() => updateSettings((s) => s)}
           backA11y={t.common.back}
           rtl={rtl}
-          menu={tab === 'riyadh' ? { onPress: () => undefined, a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh } : undefined}
+          menu={tab === 'clips' && page !== 'clips-item' && page !== 'clips-marks' ? { onPress: noop, a11y: '', testID: 'audio-menu', color: SECTION_COLORS.clips } : tab === 'riyadh' ? { onPress: () => undefined, a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh } : undefined}
         />
       ) : null}
       {/* As AppShell: the words that always point at the mail. */}
@@ -1792,7 +1798,12 @@ function Page() {
     case 'clips-part':
     case 'clips-none':
     case 'clips-remove':
-      return <Frame tab="clips"><ClipsScreen /><PressEach ids={CLIP_STEPS[page] ?? NO_STEPS} /></Frame>;
+    case 'clips-menu':
+    case 'clips-menu-fiqh':
+    case 'clips-lib':
+    case 'clips-item':
+    case 'clips-marks':
+      return <Frame tab="clips"><ClipsScreen at={CLIPS_AT[page]} menu={page.startsWith('clips-menu')} /><PressEach ids={CLIP_STEPS[page] ?? NO_STEPS} /></Frame>;
     case 'about':
       return <Frame tab="home"><AboutScreen onOpenHadith={noop} onSources={noop} /></Frame>;
     case 'settings':
@@ -2011,7 +2022,7 @@ if (page.startsWith('clips') || page === 'settings-prealarm-clips') {
     { id: 'ibt', name: 'مولاي إني ببابك', about: 'ابتهال', secs: 4351, likes: 0, type: 'audio/mpeg', group: 'ibtihal', wave: '3568abdeeffffedca975324689bcdeffffedcb986423579acdeffffeedba8653' },
     { id: 'jamanahum', name: 'فكيف إذا جمعناهم', about: 'تلاوة من سورة آل عمران، الآيتان ٢٥ و٢٦', secs: 68, likes: 36, type: 'audio/mpeg', group: 'quran', wave: ALERT_SOUNDS[0].wave },
   ];
-  const groups = [{ id: 'minshawi', name: 'منشاويات' }, { id: 'quran', name: 'مقاطع قرآنية' }, { id: 'ibtihal', name: 'ابتهالات' }, { id: 'takbir', name: 'تكبيرات' }];
+  const groups = [{ id: 'minshawi', name: 'منشاويات', lib: 'q' }, { id: 'quran', name: 'مقاطع قرآنية', lib: 'q' }, { id: 'ibtihal', name: 'ابتهالات', lib: 'i' }, { id: 'takbir', name: 'تكبيرات', lib: 'q' }];
   const now = { playing: 'playing', loading: 'loading', failed: 'failed' } as const;
   const how = now[page.slice(6) as keyof typeof now];
   if (how) showClip({ state: how, at: how === 'loading' ? 0 : 874, length: 2300, track: { id: 'yusuf', source: '', title: list[0].name, artist: '', secs: 2300 } });
@@ -2020,7 +2031,9 @@ if (page.startsWith('clips') || page === 'settings-prealarm-clips') {
   globalThis.localStorage?.setItem('clips.liked.v1', JSON.stringify({ reader: 'a1b2c3d4e5f6a7b8', mine: ['ibt'] }));
   globalThis.localStorage?.setItem('clips.list.v1', JSON.stringify(page === 'clips-none' ? [] : { groups, clips: list }));
   const real = globalThis.fetch;
-  globalThis.fetch = (async (u: string, o?: RequestInit) => (String(u).endsWith('/v1/clips') ? (page === 'clips-offline' ? Promise.reject(new Error('off')) : new Response(JSON.stringify(page === 'clips-none' ? { clips: [] } : { groups, clips: list }))) : real(u, o))) as typeof fetch;
+  void clipMarks.add({ at: 754, clip: { ...list[0], type: 'audio/mpeg' }, color: '#0F5A43' });
+  void clipMarks.add({ at: 2110, clip: { ...list[0], type: 'audio/mpeg' }, color: '#0F5A43' });
+  globalThis.fetch = (async (u: string, o?: RequestInit) => (String(u).endsWith('/v1/clips') ? (page === 'clips-offline' ? Promise.reject(new Error('off')) : new Response(JSON.stringify(page === 'clips-none' ? { clips: [] } : { groups, clips: list }))) : String(u).includes('/muslim-shield/audio/') ? (page === 'clips-offline' || page === 'clips-none' ? Promise.reject(new Error('off')) : new Response(JSON.stringify(AUDIO_DEMO[String(u).split('/audio/')[1]!.replace('.json', '') as keyof typeof AUDIO_DEMO] ?? null))) : real(u, o))) as typeof fetch;
 }
 (globalThis as { __NO_DEFER__?: boolean }).__NO_DEFER__ = page !== 'app-perf';
 registerRootComponent(Root);

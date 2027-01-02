@@ -70,6 +70,9 @@ import { useReviewPrompt } from './shell/useReviewPrompt';
 import { DECOR_TEXT } from '../i18n/decor';
 import { Celebration } from './decor/Celebration';
 import { DecorStrip } from './decor/DecorStrip';
+import { CLIPS_HOME } from '../domain/audioLib';
+import { AUDIO_LIB_TEXT } from '../i18n/audioLib';
+import { clipPlayer } from '../services/clipPlayer';
 import { useClipNews } from './clips/useClipNews';
 import { useMailFresh } from './letters/useLetters';
 import { useDecorFresh, useDecorNow, useParty, useWordsNow } from './decor/useDecor';
@@ -125,7 +128,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     shown.current = { nav, move: pageMoveOf(shown.current.nav, nav, hint) };
     moveHint.current = null;
   }
-  const setRoute = useCallback((r: Route) => setNav((n) => navigate(n, r)), []);
+  // «المكتبة الصوتية» opens where what is heard was played from (Mohamed, 2 Jan 2027: «يجيب الي شغال علطول»).
+  const setRoute = useCallback((r: Route) => setNav((n) => navigate(n, r.name === 'clips' && !r.at ? { ...r, at: clipPlayer.state().track?.place ?? CLIPS_HOME } : r)), []);
   /** Leaves a finished page (a lesson, a test, a quiz) without keeping it for the back button. */
   const finishTo = useCallback((r: Route) => {
     moveHint.current = { kind: 'replace', at: Date.now() };
@@ -247,6 +251,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     home: atHome,
     busy: covered || !!adhanFor || moreOpen || !settings.onboarded || !settings.tourSeen || tour || !!win || party.on || party.waiting || fan || beadsList,
     rtl,
+    words: { article: LETTERS_TEXT[settings.language].fresh, bell: t.topBar.alerts },
     onOpen: (to) => ('letter' in to ? go({ name: 'letter', id: to.letter, back: { name: 'home' } }) : void Linking.openURL(to.link).catch(() => undefined)),
   });
   useEffect(() => {
@@ -526,7 +531,10 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             menu={
               route.name === 'riyadhBook' || route.name === 'riyadhChapter'
                 ? { onPress: () => setRiyadhMenu(true), a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh }
-                : undefined
+                : // Where there is a way back it has that place: a long name then stands whole on a small phone.
+                  route.name === 'clips' && !headerParent
+                  ? { onPress: () => setRiyadhMenu(true), a11y: AUDIO_LIB_TEXT[settings.language].menu, testID: 'audio-menu', color: SECTION_COLORS.clips }
+                  : undefined
             }
             rtl={rtl}
           />

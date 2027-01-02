@@ -70,10 +70,12 @@ export const decor = {
     const timer = setTimeout(() => stop.abort(), TIMEOUT);
     try {
       const res = await fetch(DECOR_URL, { signal: stop.signal });
-      const notices = res.ok ? cleanNotices(await res.json()) : null;
+      const said: unknown = res.ok ? await res.json() : null;
+      const notices = cleanNotices(said);
       if (!notices) return;
       if (JSON.stringify(notices) !== JSON.stringify(now.notices)) set({ notices });
-      await AsyncStorage.setItem(KEY, JSON.stringify(notices));
+      // As the site said it: it is read again in the same way at the next opening.
+      await AsyncStorage.setItem(KEY, JSON.stringify(said));
     } catch {
       // No internet: asked again at the next opening.
       askedAt = 0;

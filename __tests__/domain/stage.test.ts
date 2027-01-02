@@ -1,6 +1,6 @@
 /** «الإعلان المتحرك» (Mohamed, 2 Jan, design أ): what is believed of the site's answer, and the score of his walk. */
 import { cleanNotices } from '../../src/domain/decor';
-import { cleanStage, LINE_ROOM, score, SLOT, type Track } from '../../src/domain/stage';
+import { cleanStage, isTold, LINE_ROOM, score, SLOT, tell, type Track } from '../../src/domain/stage';
 
 const site = { on: true, who: 'all', source: 'letter', bell: true, mail: true, spread: true, line: true, walk: 'fast', pace: 'slow', times: 'open', when: 'always' };
 const last = (t: Track) => t.outputRange[t.outputRange.length - 1]!;
@@ -11,8 +11,10 @@ const at = (t: Track, ms: number) => {
 
 describe('what the site says of it', () => {
   it('is taken when it is known, and keeps him away when it is not', () => {
-    expect(cleanStage(site)).toMatchObject({ on: true, test: false, source: 'letter', walk: 'fast', pace: 'slow', daily: false });
-    expect(cleanStage(undefined).on).toBe(false);
+    expect(cleanStage(site)).toMatchObject({ on: true, test: false, source: 'letter', walk: 'fast', pace: 'slow', times: 'open' });
+    // Nobody has to turn him on (Mohamed, 2 Jan): until the site says anything, he comes every hour.
+    expect(cleanStage(undefined)).toMatchObject({ on: true, test: false, source: 'letter', times: 'hour' });
+    expect([cleanStage({ ...site, times: 'hour' }).times, cleanStage({ ...site, times: 'daily' }).times, cleanStage('x').on]).toEqual(['hour', 'daily', false]);
     for (const odd of [{ who: 'some' }, { source: 'video' }, { spread: false, line: false }, { source: 'words', title: 'عنوان', text: ' ' }, { on: 1 }]) expect(cleanStage({ ...site, ...odd }).on).toBe(false);
     expect(cleanStage({ ...site, source: 'words', title: ' مسابقة ', text: 'تبدأ\nغدًا', link: 'http://x.org', walking: 7, standing: -1 })).toMatchObject({ on: true, title: 'مسابقة', text: 'تبدأ غدًا', link: null, walking: 7, standing: null });
   });
@@ -20,8 +22,20 @@ describe('what the site says of it', () => {
     const decor = { on: false };
     expect(cleanNotices({ decor, stage: site })!.stage).toMatchObject({ on: true, when: 'always' });
     expect(cleanNotices({ decor, stage: { ...site, when: 'eid' } })!.stage.on).toBe(false);
-    expect(cleanNotices({ decor })!.stage.on).toBe(false);
+    expect(cleanNotices({ decor })!.stage).toMatchObject({ on: true, when: 'always' });
+    expect(cleanNotices({ decor, stage: { ...site, on: false } })!.stage.on).toBe(false);
   });
+});
+
+it('tells each thing once, and again after its time; what is new is told at once', () => {
+  const at9 = new Date(2027, 0, 2, 21, 0);
+  const later = (min: number) => new Date(at9.getTime() + min * 60_000);
+  const kept = tell(['l:3', 'b:azkar'], at9, '1');
+  expect([isTold(kept, ['l:3', 'b:azkar'], 'hour', later(59), '1'), isTold(kept, ['l:3'], 'hour', later(59), '2'), isTold(kept, ['l:3'], 'hour', later(60), '1')]).toEqual([true, true, false]);
+  expect(isTold(kept, ['l:4', 'b:azkar'], 'hour', later(1), '1')).toBe(false);
+  expect([isTold(kept, ['l:3'], 'daily', later(170), '1'), isTold(kept, ['l:3'], 'daily', later(181), '1')]).toEqual([true, false]);
+  expect([isTold(kept, ['l:3'], 'open', later(300), '1'), isTold(kept, ['l:3'], 'open', later(1), '2')]).toEqual([true, false]);
+  expect([isTold('', ['l:3'], 'hour', at9, '1'), isTold('2027-01-02|l:3', ['l:3'], 'hour', at9, '1')]).toEqual([false, false]);
 });
 
 describe('his walk', () => {

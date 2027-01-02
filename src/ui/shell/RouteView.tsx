@@ -275,7 +275,7 @@ function Pages(props: RouteViewProps) {
           onSources={() => go({ name: 'sources', back: { name: 'about' } })}
         />
       )}
-      {route.name === 'clips' && <ClipsScreen show={route.show} />}
+      {route.name === 'clips' && <ClipsScreen show={route.show} at={route.at} menu={riyadhMenu} onMenuClose={() => setRiyadhMenu(false)} onTag={(at) => finishTo({ name: 'clips', at })} onItem={(at) => go({ name: 'clips', at })} />}
       {/* The mail is kept apart: a fault in one of its pages stays in that page (Mohamed, 31 Dec). */}
       {route.name === 'letters' && (
         <LettersGuard key="letters" onBack={goBackOne}>

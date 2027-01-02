@@ -14,7 +14,7 @@ export const LETTERS_CHANNEL = 'letters';
 const KEY = 'letters.v1';
 const TIMEOUT = 15_000;
 /** Opening the app again soon after does not ask again; opening the mail does. */
-const FRESH_MS = 30 * 60_000;
+const FRESH_MS = 10 * 60_000;
 
 export interface LettersState {
   readonly letters: readonly Letter[];

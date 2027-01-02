@@ -4,13 +4,15 @@
  * Its parts, speeds, days and pictures are chosen on sabil-elmomneen.org. Here: what of it is believed, and the score of the
  * whole walk, every moment of it known before it begins, so that the phone plays it by itself from one clock.
  */
+import { dateKey } from './sessions';
+
 export const PACES = ['slow', 'usual', 'fast'] as const;
 export type Pace = (typeof PACES)[number];
 export interface StageParts {
   readonly on: boolean;
   /** To the test builds alone. */
   readonly test: boolean;
-  /** The newest article of the mail while it has not been read, or his own words. */
+  /** What is new: the newest article of the mail until it is read, and the bell's reminders; or his own words. */
   readonly source: 'letter' | 'words';
   readonly title: string;
   readonly text: string;
@@ -21,15 +23,17 @@ export interface StageParts {
   readonly line: boolean;
   readonly walk: Pace;
   readonly pace: Pace;
-  /** Once a day for each thing he carries, or at each opening. */
-  readonly daily: boolean;
+  /** As each thing comes, and then every hour until it is opened (Mohamed, 2 Jan 2027), once a day, or at each opening. */
+  readonly times: 'hour' | 'daily' | 'open';
   /** Pictures of his own in place of the drawing, by their numbers on the site. */
   readonly walking: number | null;
   readonly standing: number | null;
 }
 export const NO_STAGE: StageParts = {
-  on: false, test: true, source: 'letter', title: '', text: '', link: null, bell: true, mail: true, spread: true, line: true, walk: 'usual', pace: 'usual', daily: true, walking: null, standing: null,
+  on: false, test: true, source: 'letter', title: '', text: '', link: null, bell: true, mail: true, spread: true, line: true, walk: 'usual', pace: 'usual', times: 'hour', walking: null, standing: null,
 };
+/** Until the site says anything of him, he walks: nobody has to turn him on. */
+export const USUAL_STAGE: StageParts = { ...NO_STAGE, on: true, test: false };
 /** Points in a second: his walk, and the line. The site's preview has the same. */
 export const WALK: Readonly<Record<Pace, number>> = { slow: 62, usual: 88, fast: 125 };
 export const LINE: Readonly<Record<Pace, number>> = { slow: 36, usual: 50, fast: 72 };
@@ -41,7 +45,8 @@ const picture = (x: unknown) => (typeof x === 'number' && Number.isInteger(x) &&
 /** What the site says of it; what this version does not know keeps it away. */
 export function cleanStage(x: unknown): StageParts {
   const s = x as Record<string, unknown> | null | undefined;
-  if (!s || typeof s !== 'object') return NO_STAGE;
+  if (s === null || s === undefined) return USUAL_STAGE;
+  if (typeof s !== 'object') return NO_STAGE;
   const source = s.source === 'words' ? 'words' : 'letter';
   const title = words(s.title, 80);
   const text = words(s.text, 400);
@@ -59,10 +64,27 @@ export function cleanStage(x: unknown): StageParts {
     line: s.line === true,
     walk: pace(s.walk),
     pace: pace(s.pace),
-    daily: s.times !== 'open',
+    times: s.times === 'open' || s.times === 'hour' ? s.times : 'daily',
     walking: picture(s.walking),
     standing: picture(s.standing),
   };
+}
+
+const HOUR = 3600_000;
+/** What he last came with: when, in which opening of the app, and each thing by its name. Kept on the phone as it is written. */
+export const tell = (ids: readonly string[], now: Date, opening: string): string => JSON.stringify({ at: now.getTime(), opening, ids });
+/** Whether he has told all of these already, as often as he is asked to. One that is new is told at once. */
+export function isTold(kept: string, ids: readonly string[], times: StageParts['times'], now: Date, opening: string): boolean {
+  let was: unknown;
+  try {
+    was = JSON.parse(kept || 'null');
+  } catch {
+    // Written by a version before this one.
+  }
+  const { at, ids: told, opening: then } = (was ?? {}) as { readonly at?: unknown; readonly ids?: unknown; readonly opening?: unknown };
+  if (typeof at !== 'number' || !Array.isArray(told)) return false;
+  if (!ids.every((id) => told.includes(id))) return false;
+  return times === 'open' ? then === opening : times === 'daily' ? dateKey(new Date(at)) === dateKey(now) : Math.abs(now.getTime() - at) < HOUR;
 }
 
 /** A value through the walk: the moments, in milliseconds, and what it is at each. */

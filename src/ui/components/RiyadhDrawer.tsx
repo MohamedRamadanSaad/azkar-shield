@@ -6,18 +6,17 @@
  * words or number. Choosing a chapter opens it and closes the menu.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { RIYADH_TOC } from '../../data/riyadhToc';
 import { riyadhTitle } from '../../data/riyadhI18n';
 import { bookIndexOf, searchTitles, type RiyadhBook, type RiyadhTocEntry } from '../../domain/riyadh';
 import { useApp } from '../../state/AppState';
 import { RIYADH_BOOKS, RIYADH_STAR, bookTitle } from '../screens/RiyadhScreen';
-import { runThen } from '../motion';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
 import { SECTION_COLORS } from './ColorTile';
 import { Icon } from './Icon';
+import { SideDrawer } from './SideDrawer';
 import { isRtl } from '../../domain/types';
 
 interface Props {
@@ -34,13 +33,9 @@ type Row = { kind: 'book'; b: RiyadhBook; open: boolean } | { kind: 'chapter'; e
 
 export function RiyadhDrawer({ visible, onClose, page, book, onOpen }: Props) {
   const { settings } = useApp();
-  const { t, f, tokens: c, lang, rtl } = useUi();
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const panel = Math.min(Math.round(width * 0.86), 380);
+  const { t, f, tokens: c, lang } = useUi();
   const [open, setOpen] = useState<Set<number>>(new Set());
   const [query, setQuery] = useState('');
-  const slide = useRef(new Animated.Value(0)).current;
   const list = useRef<FlatList<Row>>(null);
   const currentBook = page !== undefined ? bookIndexOf(RIYADH_BOOKS, page) : book;
 
@@ -49,13 +44,8 @@ export function RiyadhDrawer({ visible, onClose, page, book, onOpen }: Props) {
     if (!visible) return;
     setOpen(new Set(currentBook !== undefined ? [currentBook] : []));
     setQuery('');
-    slide.setValue(0);
-    Animated.timing(slide, { toValue: 1, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const close = () => {
-    runThen(Animated.timing(slide, { toValue: 0, duration: 160, easing: Easing.in(Easing.cubic), useNativeDriver: true }), 160, () => onClose());
-  };
   const choose = (p: number) => {
     onClose();
     onOpen(p);
@@ -145,66 +135,38 @@ export function RiyadhDrawer({ visible, onClose, page, book, onOpen }: Props) {
     );
   };
 
-  const hidden = rtl ? panel : -panel;
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
-      <View style={[styles.root, { direction: rtl ? 'rtl' : 'ltr' }]}>
-        <Animated.View style={[StyleSheet.absoluteFill, styles.dim, { opacity: slide }]}>
-          <Pressable testID="drawer-backdrop" accessible={false} onPress={close} style={StyleSheet.absoluteFill} />
-        </Animated.View>
-        <Animated.View
-          testID="riyadh-drawer"
-          style={[
-            styles.panel,
-            { width: panel, backgroundColor: c.bg, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 },
-            { transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [hidden, 0] }) }] },
-          ]}
-        >
-          <View style={styles.head}>
-            <Text accessibilityRole="header" style={[styles.title, { color: c.ink }]}>
-              {t.riyadh.index}
-            </Text>
-            <Pressable testID="drawer-close" accessibilityRole="button" accessibilityLabel={t.more.close} onPress={close} style={styles.close}>
-              <Icon name="close" size={22} color={c.muted} />
-            </Pressable>
-          </View>
-          <View style={[styles.search, { backgroundColor: c.card, borderColor: c.line }]}>
-            <Icon name="search" size={18} color={c.muted} />
-            <TextInput
-              testID="drawer-search"
-              value={query}
-              onChangeText={setQuery}
-              placeholder={t.riyadh.drawerSearch}
-              placeholderTextColor={c.muted}
-              accessibilityLabel={t.riyadh.drawerSearch}
-              style={[styles.searchInput, { color: c.ink }]}
-            />
-          </View>
-          <FlatList
-            ref={list}
-            testID="drawer-list"
-            data={rows}
-            keyExtractor={(r) => (r.kind === 'book' ? `b${r.b.i}` : `c${r.e.p}`)}
-            renderItem={renderItem}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.list}
-            initialNumToRender={30}
-            onScrollToIndexFailed={({ averageItemLength, index }) => list.current?.scrollToOffset({ offset: averageItemLength * index, animated: false })}
-            ListEmptyComponent={<Text style={[styles.empty, { color: c.muted }]}>{t.riyadh.noResults}</Text>}
-          />
-        </Animated.View>
+    <SideDrawer visible={visible} onClose={onClose} testID="riyadh-drawer" tools="drawer" title={<Text accessibilityRole="header" style={[styles.title, { color: c.ink }]}>{t.riyadh.index}</Text>}>
+      <View style={[styles.search, { backgroundColor: c.card, borderColor: c.line }]}>
+        <Icon name="search" size={18} color={c.muted} />
+        <TextInput
+          testID="drawer-search"
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t.riyadh.drawerSearch}
+          placeholderTextColor={c.muted}
+          accessibilityLabel={t.riyadh.drawerSearch}
+          style={[styles.searchInput, { color: c.ink }]}
+        />
       </View>
-    </Modal>
+      <FlatList
+        ref={list}
+        testID="drawer-list"
+        data={rows}
+        keyExtractor={(r) => (r.kind === 'book' ? `b${r.b.i}` : `c${r.e.p}`)}
+        renderItem={renderItem}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.list}
+        initialNumToRender={30}
+        onScrollToIndexFailed={({ averageItemLength, index }) => list.current?.scrollToOffset({ offset: averageItemLength * index, animated: false })}
+        ListEmptyComponent={<Text style={[styles.empty, { color: c.muted }]}>{t.riyadh.noResults}</Text>}
+      />
+    </SideDrawer>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, flexDirection: 'row' },
-  dim: { backgroundColor: 'rgba(8,16,40,0.55)' },
-  panel: { height: '100%', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, elevation: 16 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 6 },
   title: { fontFamily: FONTS.bold, fontSize: 21 },
-  close: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 14, marginBottom: 8, minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1 },
   searchInput: { flex: 1, minWidth: 0, height: MIN_TOUCH, fontFamily: FONTS.regular, fontSize: 14, paddingVertical: 0 },
   list: { paddingHorizontal: 10, paddingBottom: 12, gap: 2 },
