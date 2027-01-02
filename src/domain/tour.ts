@@ -3,11 +3,11 @@
  * The stops of the walk (Mohamed, 1 Jan: «تمشي على كل الفيتشرز وكمان تفتح المزيد»): home from its top down, then the tabs; at
  * the last of them «المزيد» opens, and each of its pages has its stop (TOUR_TEXT.tiles), in the menu's own order.
  */
-export const HOME_TOUR = ['mail', 'cards', 'times', 'teach', 'nawawi', 'azkar', 'quran', 'misbaha', 'hisn', 'more'] as const;
+export const HOME_TOUR = ['mail', 'cards', 'times', 'teach', 'nawawi', 'azkar', 'quran', 'misbaha', 'clips', 'more'] as const;
 export type TourStop = (typeof HOME_TOUR)[number] | 'lamp';
 
 /** The pages of «المزيد» that have words in the walk. */
-export const TILES = ['library', 'talib', 'academy', 'clips', 'riyadh', 'kunuz', 'stats', 'wird', 'hadith', 'ask', 'calendar', 'qibla', 'settings'] as const;
+export const TILES = ['hisn', 'library', 'talib', 'academy', 'riyadh', 'kunuz', 'stats', 'wird', 'hadith', 'ask', 'calendar', 'qibla', 'settings'] as const;
 export type Tile = (typeof TILES)[number];
 
 export interface Rect {

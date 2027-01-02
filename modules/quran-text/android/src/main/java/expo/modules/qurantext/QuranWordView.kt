@@ -18,19 +18,13 @@ import android.text.Spanned
 import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
 import android.text.TextPaint
-import android.text.style.MetricAffectingSpan
 import android.text.style.ReplacementSpan
 import android.annotation.TargetApi
 import com.facebook.react.views.text.ReactTypefaceUtils
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
-import kotlin.math.abs
 import kotlin.math.ceil
-import kotlin.math.cos
-import kotlin.math.pow
 import kotlin.math.roundToInt
-import kotlin.math.sign
-import kotlin.math.sin
 
 /**
  * One word of the mushaf, drawn over React Native's own (transparent) Text of the same word.
@@ -61,9 +55,12 @@ import kotlin.math.sin
  * never a wrong shape, never a colour on the wrong letter. Before Android 12 the app hides the coloured
  * layer (src/ui/mushaf/QuranWord.tsx: tajweedColoursDrawn).
  *
- * The spans: a bold word's ayah number keeps the font's regular weight (FaceSpan); and the ayah number
- * itself is drawn by [NumberSpan], larger and with bold digits (Mohamed, 20 Dec: «أرقام الآيات
- * أشكالها صغيرة أوي، كبّرهم درجتين وخليها بولد»). It follows a no-break space, which joins nothing.
+ * The ayah number is drawn by [NumberSpan], larger and with bold digits (Mohamed, 20 Dec: «أرقام الآيات
+ * أشكالها صغيرة أوي، كبّرهم درجتين وخليها بولد»). It follows a no-break space, which joins nothing. In
+ * another riwaya's font it is the font's own ([drawWhole]).
+ *
+ * The number is never shaped by itself: the fonts join the sign and its digits only in Arabic script, and
+ * many phones take «۝٤٧» alone for no script at all (2 Jan 2027: medallions drawn empty on a reader's phone).
  *
  * The view draws nothing else: the RN Text under it keeps the layout, the taps and what TalkBack reads.
  * Its size is that Text's size, and the word is drawn as RN draws it there: first line at the top
@@ -127,9 +124,6 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
     if (text.isEmpty()) return null
     val paint = paintOf(face(if (bold) 700 else 400))
     val s = SpannableString(text)
-    if (bold && regularFrom in 0 until text.length) {
-      s.setSpan(FaceSpan(face(400)), regularFrom, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-    }
     if (hasNumber()) s.setSpan(NumberSpan(), numberFrom, numberTo, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     // As wide as the word: one line, never broken.
     val w = ceil(Layout.getDesiredWidth(s, paint)).toInt().coerceAtLeast(1)
@@ -282,7 +276,6 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
         }
       }
       val unit = base.textSize / HafsGlyphs.UNITS
-      val far = 1e6f
       var k = 0
       while (k < count) {
         val font = glyphs.getFont(k)
@@ -297,11 +290,11 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
             out.add(Piece(intArrayOf(ids[k]), floatArrayOf(gx, gy), font, paintFor(ink, font), null))
           } else {
             // Reading order: the first letters at the right; each change of colour at its cut.
-            var right = far
+            var right = FAR
             var first = 0
             for (j in changes + (colours.size - 1)) {
-              val left = if (j == colours.size - 1) -far else gx + cuts[j] * unit
-              out.add(Piece(intArrayOf(ids[k]), floatArrayOf(gx, gy), font, paintFor(colours[first], font), RectF(left, -far, right, far)))
+              val left = if (j == colours.size - 1) -FAR else gx + cuts[j] * unit
+              out.add(Piece(intArrayOf(ids[k]), floatArrayOf(gx, gy), font, paintFor(colours[first], font), RectF(left, -FAR, right, FAR)))
               right = left
               first = j + 1
             }
@@ -379,6 +372,7 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
       dirty = false
     }
     val l = layout ?: return
+    if (numberInFont()) return drawWhole(canvas, l.getLineBaseline(0).toFloat())
     canvas.save()
     canvas.translate((width - l.width).toFloat(), 0f)
     val ps = pieces
@@ -422,6 +416,30 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
     canvas.restore()
   }
 
+  /** A number in another riwaya's font: its digits stand in the medallion only when they are shaped with their word. */
+  private fun numberInFont() = !hasNumber() && text.any { it in '\u0660'..'\u0669' }
+
+  /**
+   * A word of another riwaya that ends an ayah, whole, as one right-to-left run: a layout would part its number from it (digits
+   * are read left to right), and a phone that takes «۝٤٧» alone for no script puts the digits beside the medallion. A bold
+   * word's number is drawn in the regular weight (the bold fills its circle in), parted in the middle of the no-break space.
+   */
+  private fun drawWhole(canvas: Canvas, baseline: Float) {
+    val n = text.length
+    fun draw(weight: Int, clip: (Float) -> RectF?) {
+      val p = paintOf(face(weight))
+      clip(width - p.getRunAdvance(text, 0, n, 0, n, true, maxOf(0, regularFrom)) - p.measureText("\u00A0") / 2)?.let(canvas::clipRect)
+      canvas.drawTextRun(text, 0, n, 0, n, width - p.getRunAdvance(text, 0, n, 0, n, true, n), baseline, true, p)
+    }
+    if (!bold || regularFrom !in 0 until n) return draw(if (bold) 700 else 400) { null }
+    canvas.save()
+    draw(700) { RectF(it, -FAR, FAR, FAR) }
+    canvas.restore()
+    canvas.save()
+    draw(400) { RectF(-FAR, -FAR, it, FAR) }
+    canvas.restore()
+  }
+
   private fun hasNumber() = numberFrom in 0 until numberTo && numberTo <= text.length
 
   /** The family at a weight as the font draws it, without Android's «bold text» setting (it fills the number's circle in). */
@@ -434,8 +452,8 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
    * proves it (Quran review, 21 Dec):
    *  - the medallion (the sign alone) filled, in the font's regular weight: nothing ever thickens its
    *    rings (the bold fills them in: Quran review, 12 Dec);
-   *  - the digits: the number's outline inside [digitsRegion] (a region that holds every number's
-   *    digits and none of the rings, so the cut never runs along a ring), three digits scaled by
+   *  - the digits: each digit's own outline, which needs no join, stood where the font's glyph of that
+   *    number stands it ([HafsNumbers], from the glyph's components); three digits scaled by
    *    [THREE_DIGITS_SCALE] about their middle, then filled and stroked [DIGITS_STROKE_EM] wide with
    *    round joins: an even bold on every side, no Android synthetic bold, no clip of the result.
    * The medallion's ink stands at the right end of its room (towards its word, past the no-break space
@@ -446,14 +464,20 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
     override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
       // The line keeps the word's own height: the larger sign stays inside the font's ascent and descent.
       if (fm != null) paint.getFontMetricsInt(fm)
-      return paint.measureText(text, start, end).roundToInt()
+      return room(paint, text, start, end)
+    }
+
+    /** The sign's room and its no-break spaces', from the font: a phone that parts the digits measures them too. */
+    private fun room(paint: Paint, text: CharSequence, start: Int, end: Int): Int {
+      val spaces = (start until end).count { text[it] == '\u00A0' }
+      return ((HafsNumbers.SIGN + spaces * HafsNumbers.SPACE) / HafsNumbers.UNITS * paint.textSize).roundToInt()
     }
 
     override fun draw(canvas: Canvas, text: CharSequence, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
       var signEnd = end
       while (signEnd > start && text[signEnd - 1] == '\u00A0') signEnd--
       if (signEnd <= start) return
-      val room = paint.measureText(text, start, end).roundToInt().toFloat()
+      val room = room(paint, text, start, end).toFloat()
       val size = paint.textSize * NUMBER_SCALE
       val p = TextPaint(Paint.ANTI_ALIAS_FLAG)
       p.typeface = plainFace()
@@ -461,9 +485,7 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
       p.style = Paint.Style.FILL
       val gx = x + room - NUMBER_INK_RIGHT_EM * size
       val gy = y + NUMBER_CENTRE_EM * paint.textSize * (NUMBER_SCALE - 1)
-      val number = text.subSequence(start, signEnd).toString()
-      val whole = Path()
-      p.getTextPath(number, 0, number.length, gx, gy, whole)
+      val number = text.subSequence(start + 1, signEnd).toString()
       val medallion = Path()
       p.getTextPath("\u06DD", 0, 1, gx, gy, medallion)
       val fill = numberColors.getOrElse(1) { 0 }
@@ -473,9 +495,17 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
       }
       p.color = numberColors.getOrElse(0) { ink }
       canvas.drawPath(medallion, p)
-      val digits = Path(whole)
-      if (!digits.op(digitsRegion(gx, gy, size), Path.Op.INTERSECT)) return
-      if (number.length - 1 >= 3) {
+      val unit = size / HafsNumbers.UNITS
+      val digits = Path()
+      HafsNumbers.of(number.fold(0) { n, c -> n * 10 + (c - '\u0660') })?.forEachIndexed { i, at ->
+        val digit = Path()
+        p.getTextPath(number, i, i + 1, 0f, 0f, digit)
+        val m = Matrix()
+        m.setScale(at.scaleX, at.scaleY)
+        m.postTranslate(gx + at.x * unit, gy - at.y * unit)
+        digits.addPath(digit, m)
+      }
+      if (number.length >= 3) {
         val b = RectF()
         digits.computeBounds(b, true)
         val m = Matrix()
@@ -511,25 +541,9 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
     return out
   }
 
-  /** The inside of the circle where the digits stand (a superellipse), at the number's origin and size. */
-  private fun digitsRegion(gx: Float, gy: Float, size: Float): Path {
-    val path = Path()
-    val steps = 72
-    for (i in 0 until steps) {
-      val t = 2 * Math.PI * i / steps
-      val c = cos(t)
-      val s = sin(t)
-      val ex = DIGITS_CX + DIGITS_RX * sign(c) * abs(c).pow(2.0 / DIGITS_P)
-      val ey = DIGITS_CY + DIGITS_RY * sign(s) * abs(s).pow(2.0 / DIGITS_P)
-      val px = gx + (ex * size).toFloat()
-      val py = gy - (ey * size).toFloat()
-      if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
-    }
-    path.close()
-    return path
-  }
-
   companion object {
+    /** Past every word's edge (a clip open on that side). */
+    const val FAR = 1e6f
     /** The ayah number's size against the words' («درجتين»). */
     const val NUMBER_SCALE = 1.282f
     /** The centre of the number's circle above the baseline, in em of the Complex's font ((-419 + 1406) / 2 / 2048). */
@@ -542,25 +556,9 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
      * end, with 24 units clear on its left. Same value as src/ui/mushaf/QuranWord.tsx: NUMBER_CUT_EM.
      */
     const val NUMBER_CUT_EM = 0.062256f
-    /** The region that holds every number's digits and none of the rings, in em from the glyph's origin (a superellipse). */
-    const val DIGITS_CX = 0.38
-    const val DIGITS_CY = 0.225
-    const val DIGITS_RX = 0.30
-    const val DIGITS_RY = 0.18
-    const val DIGITS_P = 4.0
     /** The digits' bold: the stroke's whole width, in em of the number's size (an outline 1/64 em wider on each side). */
     const val DIGITS_STROKE_EM = 0.03125f
     /** Three digits a little smaller about their middle, so the bold keeps clear of the rings (Quran review, 21 Dec). */
     const val THREE_DIGITS_SCALE = 0.90f
-  }
-
-  private class FaceSpan(private val tf: Typeface) : MetricAffectingSpan() {
-    override fun updateDrawState(p: TextPaint) {
-      p.typeface = tf
-    }
-
-    override fun updateMeasureState(p: TextPaint) {
-      p.typeface = tf
-    }
   }
 }

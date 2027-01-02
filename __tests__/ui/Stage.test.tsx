@@ -46,7 +46,7 @@ it('comes in for a new article, once in the day, and its line opens it; read, th
   expect(screen.queryByTestId('home-mail-pointer')).toBeNull();
   expect(await AsyncStorage.getItem('decor.staged')).toMatch(/^\d{4}-\d{2}-\d{2}\|l:7$/);
   // He left for another page and came back: the line is in its row, and he does not come again.
-  await press('tab-hisn');
+  await press('tab-clips');
   expect(screen.queryByTestId('stage-walker', { includeHiddenElements: true })).toBeNull();
   await press('tab-home');
   await waitFor(() => expect(screen.getByTestId('stage-line')).toBeTruthy());

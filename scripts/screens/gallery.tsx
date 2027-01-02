@@ -683,13 +683,13 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
             onClose={noop}
             tokens={tokens}
             items={[
+              { key: 'hisn', group: 'reading', label: t.tabs.hisn, icon: 'hisn', color: SECTION_COLORS.hisn, selected: false, onPress: noop },
               { key: 'wird', group: 'reading', label: t.wird.title, icon: 'quran', art: <WirdColorIcon />, badge: settings.wird.seen ? undefined : t.wird.newBadge, selected: false, onPress: noop },
               { key: 'hadith', group: 'reading', label: t.tabs.hadith, icon: 'hadith', color: SECTION_COLORS.hadith, selected: tab === 'hadith', onPress: noop },
               { key: 'riyadh', group: 'reading', label: t.riyadh.title, icon: 'riyadh', color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: tab === 'riyadh', onPress: noop },
               { key: 'library', group: 'reading', label: LIBRARY_TEXT[uiLang].title, icon: 'books', color: SECTION_COLORS.library, badge: t.wird.newBadge, selected: tab === 'library', onPress: noop },
               { key: 'talib', group: 'programs' as const, label: t.talib.title, icon: 'book' as const, color: SECTION_COLORS.talib, selected: false, onPress: noop },
               { key: 'academy', group: 'programs' as const, label: t.academy, icon: 'school' as const, color: SECTION_COLORS.academy, selected: false, onPress: noop },
-              { key: 'clips', group: 'programs', label: t.clips.title, icon: 'headphones', color: SECTION_COLORS.clips, badge: page === 'more' ? (uiLang === 'ar' ? '٣' : uiLang === 'ur' ? '۳' : '3') : undefined, selected: false, onPress: noop },
               { key: 'marqoom', group: 'programs' as const, label: t.marqoom.title, icon: 'world' as const, art: <MarqoomIcon size={38} />, soon: t.marqoom.soon, selected: false, onPress: noop },
               { key: 'ask', group: 'programs', label: LIBRARY_TEXT[uiLang].ask, icon: 'bookUpload', color: SECTION_COLORS.library, selected: false, onPress: noop },
               { key: 'calendar', group: 'tools', label: t.tabs.calendar, icon: 'calendar', color: SECTION_COLORS.calendar, selected: tab === 'calendar', onPress: noop },
@@ -711,10 +711,10 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
           { key: 'azkar', label: t.tabs.azkar, icon: 'azkar', color: SECTION_COLORS.azkar },
           { key: 'quran', label: t.tabs.quran, icon: 'quran', color: SECTION_COLORS.quran },
           { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha', color: SECTION_COLORS.misbaha },
-          { key: 'hisn', label: t.tabs.hisn, short: t.tabs.hisnTab, icon: 'hisn', color: SECTION_COLORS.hisn },
+          { key: 'clips', label: t.clips.title, short: t.clips.tab, icon: 'cloudSound', color: SECTION_COLORS.clips, count: page === 'home' || page === 'more' ? (uiLang === 'ar' ? '٣' : uiLang === 'ur' ? '۳' : '3') : undefined },
           { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more, dot: !settings.riyadh.seen },
         ]}
-        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'hadith' || tab === 'riyadh' || tab === 'kunuz' || tab === 'kunuz-sites' || tab === 'clips' || tab === 'library' ? 'more' : tab === 'letters' ? 'home' : tab}
+        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'hadith' || tab === 'riyadh' || tab === 'kunuz' || tab === 'kunuz-sites' || tab === 'hisn' || tab === 'library' ? 'more' : tab === 'letters' ? 'home' : tab}
         onChange={noop}
         tokens={tokens}
         rtl={rtl}
@@ -917,7 +917,7 @@ function AcademyPage() {
           { key: 'azkar', label: t.tabs.azkar, icon: 'azkar', color: SECTION_COLORS.azkar },
           { key: 'quran', label: t.tabs.quran, icon: 'quran', color: SECTION_COLORS.quran },
           { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha', color: SECTION_COLORS.misbaha },
-          { key: 'hisn', label: t.tabs.hisn, short: t.tabs.hisnTab, icon: 'hisn', color: SECTION_COLORS.hisn },
+          { key: 'clips', label: t.clips.title, short: t.clips.tab, icon: 'cloudSound', color: SECTION_COLORS.clips, count: page === 'home' || page === 'more' ? (uiLang === 'ar' ? '٣' : uiLang === 'ur' ? '۳' : '3') : undefined },
           { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more },
         ]}
         active="more"
@@ -1996,10 +1996,10 @@ if (page.startsWith('letter') || page === 'home' || page.startsWith('home-stage'
 // «مختارات صوتية»: a list as the site gives it, for the pages that show it.
 if (page.startsWith('clips') || page === 'settings-prealarm-clips') {
   const list = [
-    { id: 'yusuf', name: 'سورة يوسف، من أولها', about: 'محمد صديق المنشاوي', secs: 2300, type: 'audio/mpeg', group: 'minshawi', wave: '3568abdeeffffedca975324689bcdeffffedcb986423579acdeffffeedba8653' },
-    { id: 'eid1', name: 'تكبيرات العيد', about: 'تكبير جماعي من الحرم المكي، يصلح منبّهًا لصباح يوم العيد', secs: 42, type: 'audio/mpeg', group: 'takbir' },
-    { id: 'ibt', name: 'مولاي إني ببابك', about: 'ابتهال', secs: 4351, type: 'audio/mpeg', group: 'ibtihal', wave: '3568abdeeffffedca975324689bcdeffffedcb986423579acdeffffeedba8653' },
-    { id: 'jamanahum', name: 'فكيف إذا جمعناهم', about: 'تلاوة من سورة آل عمران، الآيتان ٢٥ و٢٦', secs: 68, type: 'audio/mpeg', group: 'quran', wave: ALERT_SOUNDS[0].wave },
+    { id: 'yusuf', name: 'سورة يوسف، من أولها', about: 'محمد صديق المنشاوي', secs: 2300, likes: 128, type: 'audio/mpeg', group: 'minshawi', wave: '3568abdeeffffedca975324689bcdeffffedcb986423579acdeffffeedba8653' },
+    { id: 'eid1', name: 'تكبيرات العيد', about: 'تكبير جماعي من الحرم المكي، يصلح منبّهًا لصباح يوم العيد', secs: 42, likes: 1204, type: 'audio/mpeg', group: 'takbir' },
+    { id: 'ibt', name: 'مولاي إني ببابك', about: 'ابتهال', secs: 4351, likes: 0, type: 'audio/mpeg', group: 'ibtihal', wave: '3568abdeeffffedca975324689bcdeffffedcb986423579acdeffffeedba8653' },
+    { id: 'jamanahum', name: 'فكيف إذا جمعناهم', about: 'تلاوة من سورة آل عمران، الآيتان ٢٥ و٢٦', secs: 68, likes: 36, type: 'audio/mpeg', group: 'quran', wave: ALERT_SOUNDS[0].wave },
   ];
   const groups = [{ id: 'minshawi', name: 'منشاويات' }, { id: 'quran', name: 'مقاطع قرآنية' }, { id: 'ibtihal', name: 'ابتهالات' }, { id: 'takbir', name: 'تكبيرات' }];
   const now = { playing: 'playing', loading: 'loading', failed: 'failed' } as const;
@@ -2007,6 +2007,7 @@ if (page.startsWith('clips') || page === 'settings-prealarm-clips') {
   if (how) showClip({ state: how, at: how === 'loading' ? 0 : 874, length: 2300, track: { id: 'yusuf', source: '', title: list[0].name, artist: '', secs: 2300 } });
   // One he stopped in the middle of.
   globalThis.localStorage?.setItem('clips.places.v1', JSON.stringify({ [list[2].id]: 1740 }));
+  globalThis.localStorage?.setItem('clips.liked.v1', JSON.stringify({ reader: 'a1b2c3d4e5f6a7b8', mine: ['ibt'] }));
   globalThis.localStorage?.setItem('clips.list.v1', JSON.stringify(page === 'clips-none' ? [] : { groups, clips: list }));
   const real = globalThis.fetch;
   globalThis.fetch = (async (u: string, o?: RequestInit) => (String(u).endsWith('/v1/clips') ? (page === 'clips-offline' ? Promise.reject(new Error('off')) : new Response(JSON.stringify(page === 'clips-none' ? { clips: [] } : { groups, clips: list }))) : real(u, o))) as typeof fetch;

@@ -31,7 +31,7 @@ function frSeconds(s: number): string {
 
 export const fr: Strings = {
   appName: 'Le Bouclier du musulman',
-  tabs: { home: 'Accueil', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Citadelle', hisnTab: 'Citadelle', hadith: 'Hadiths', quran: 'Coran', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendrier', more: 'Plus', settings: 'Réglages' },
+  tabs: { home: 'Accueil', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Citadelle', hadith: 'Hadiths', quran: 'Coran', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendrier', more: 'Plus', settings: 'Réglages' },
   prayers: { fajr: 'Fajr', sunrise: 'Chourouq', dhuhr: 'Dhouhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Icha' },
   methods: {
     ummalqura: 'Umm al-Qura',
@@ -1134,7 +1134,9 @@ export const fr: Strings = {
   marqoom: { title: 'Marqoom', soon: 'Bientôt' },
   /** «مختارات صوتية» (28 Dec). */
   clips: {
-    title: 'Audio islamique',
+    title: 'Nuage audio du Bouclier du musulman',
+    /** Under its icon in the bar. */
+    tab: 'Nuage audio',
     lead: 'Des extraits audio choisis pour vous : écoutez-les, et utilisez ceux qui vous plaisent comme alarme avant la prière ou pour le rappel des adhkar.',
     refresh: 'Charger les nouveautés',
     loading: 'Chargement de la liste…',
@@ -1394,8 +1396,8 @@ export const fr: Strings = {
       less: 'Une minute de moins',
       more: 'Une minute de plus',
       sound: 'Son',
-      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Audio islamique', ringtone: 'Sonnerie du téléphone', file: 'Fichier audio' },
-      soundHints: { adhan: 'Le muezzin choisi dans les réglages', takbir: 'Les deux premiers takbirs du muezzin choisi', suggested: 'Depuis la page « Audio islamique » dans Plus', ringtone: 'Choisie parmi les sonneries du téléphone', file: 'Depuis les fichiers du téléphone' },
+      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Nuage audio', ringtone: 'Sonnerie du téléphone', file: 'Fichier audio' },
+      soundHints: { adhan: 'Le muezzin choisi dans les réglages', takbir: 'Les deux premiers takbirs du muezzin choisi', suggested: 'Depuis « Nuage audio » dans la barre du bas', ringtone: 'Choisie parmi les sonneries du téléphone', file: 'Depuis les fichiers du téléphone' },
       notPicked: 'Non choisi',
       pick: 'Choisir',
       duration: 'Durée',

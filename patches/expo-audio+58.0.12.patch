@@ -45,6 +45,21 @@ index bf3f9c5..c913694 100644
      .setMediaSourceFactory(DefaultMediaSourceFactory(context).setDataSourceFactory(dataSourceFactory))
      .build(),
    appContext = appContext,
+diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioRecords.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioRecords.kt
+index b6b3b73..5cb62a9 100644
+--- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioRecords.kt
++++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioRecords.kt
+@@ -57,7 +57,9 @@ class Metadata(
+   @Field val title: String?,
+   @Field val artist: String?,
+   @Field val albumTitle: String?,
+-  @Field val artworkUrl: URL?
++  @Field val artworkUrl: URL?,
++  /** What a press on the notification opens in the app (Muslim Shield); the app as it was when there is none. */
++  @Field val link: String? = null
+ ) : Record
+ 
+ enum class AndroidOutputFormat(val value: String) : Enumerable {
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/KeptSound.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/KeptSound.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..df7b9a8622f56157bc32145217c18eff38950b3b
@@ -97,6 +112,20 @@ index 0000000000000000000000000000000000000000..df7b9a8622f56157bc32145217c18eff
 +    )
 +  }
 +}
+diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
+index 53c36f7..276ef2b 100644
+--- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
++++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
+@@ -156,7 +156,8 @@ class AudioControlsService : MediaSessionService() {
+   }
+ 
+   private fun buildContentIntent(): PendingIntent? {
+-    val appIntent = packageManager.getLaunchIntentForPackage(packageName) ?: return null
++    val appIntent = currentMetadata?.link?.let { Intent(Intent.ACTION_VIEW, android.net.Uri.parse(it)).setPackage(packageName) }
++      ?: packageManager.getLaunchIntentForPackage(packageName) ?: return null
+     return PendingIntent.getActivity(
+       this,
+       0,
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt
 index 18203a3..b5627b0 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt

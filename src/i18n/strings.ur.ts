@@ -20,7 +20,7 @@ function WIRD_UNIT_UR(u: 'juz' | 'hizb' | 'quarter' | 'page', n: number): string
 
 export const ur: Strings = {
   appName: 'درع المسلم',
-  tabs: { home: 'ہوم', azkar: 'اذکار', misbaha: 'تسبیح', hisn: 'حصن المسلم', hisnTab: 'حصن المسلم', hadith: 'حدیث', quran: 'القرآن الکریم', stats: 'اعداد و شمار', qibla: 'قبلہ', calendar: 'کیلنڈر', more: 'مزید', settings: 'ترتیبات' },
+  tabs: { home: 'ہوم', azkar: 'اذکار', misbaha: 'تسبیح', hisn: 'حصن المسلم', hadith: 'حدیث', quran: 'القرآن الکریم', stats: 'اعداد و شمار', qibla: 'قبلہ', calendar: 'کیلنڈر', more: 'مزید', settings: 'ترتیبات' },
   prayers: { fajr: 'فجر', sunrise: 'طلوع', dhuhr: 'ظہر', asr: 'عصر', maghrib: 'مغرب', isha: 'عشاء' },
   methods: {
     ummalqura: 'ام القریٰ',
@@ -1120,7 +1120,9 @@ export const ur: Strings = {
   marqoom: { title: 'مرقوم', soon: 'جلد' },
   /** «مختارات صوتية» (28 Dec). */
   clips: {
-    title: 'اسلامی آڈیو',
+    title: 'درع المسلم آڈیو کلاؤڈ',
+    /** Under its icon in the bar. */
+    tab: 'آڈیو کلاؤڈ',
     lead: 'آپ کے لیے منتخب کی گئی آوازیں: انہیں سنیں، اور جو پسند آئے اسے نماز سے پہلے کا الارم یا اذکار کی یاد دہانی بنائیں۔',
     refresh: 'نئی آوازیں لائیں',
     loading: 'فہرست لائی جا رہی ہے…',
@@ -1379,8 +1381,8 @@ export const ur: Strings = {
       less: 'ایک منٹ کم',
       more: 'ایک منٹ زیادہ',
       sound: 'آواز',
-      sounds: { adhan: 'اذان', takbir: 'تکبیر', suggested: 'اسلامی آڈیو', ringtone: 'فون کی رنگ ٹون', file: 'آڈیو فائل' },
-      soundHints: { adhan: 'ترتیبات میں چنا ہوا مؤذن', takbir: 'چنے ہوئے مؤذن کی پہلی دو تکبیریں', suggested: '«مزید» کے صفحے «اسلامی آڈیو» سے', ringtone: 'فون کی رنگ ٹونز میں سے', file: 'فون کی فائلوں میں سے' },
+      sounds: { adhan: 'اذان', takbir: 'تکبیر', suggested: 'آڈیو کلاؤڈ', ringtone: 'فون کی رنگ ٹون', file: 'آڈیو فائل' },
+      soundHints: { adhan: 'ترتیبات میں چنا ہوا مؤذن', takbir: 'چنے ہوئے مؤذن کی پہلی دو تکبیریں', suggested: 'نیچے کی پٹی میں «آڈیو کلاؤڈ» سے', ringtone: 'فون کی رنگ ٹونز میں سے', file: 'فون کی فائلوں میں سے' },
       notPicked: 'ابھی نہیں چنی',
       pick: 'چنیں',
       duration: 'کتنی دیر بجے',

@@ -19,6 +19,10 @@ export interface ClipPlayerText {
   readonly offline: string;
   readonly remove: string;
   readonly removeYes: string;
+  /** The heart: what it does, and how many there are. */
+  readonly like: (name: string) => string;
+  readonly unlike: (name: string) => string;
+  readonly likes: (n: string) => string;
 }
 
 export const CLIP_PLAYER_TEXT: Readonly<Record<Lang, ClipPlayerText>> = {
@@ -38,6 +42,9 @@ export const CLIP_PLAYER_TEXT: Readonly<Record<Lang, ClipPlayerText>> = {
     offline: 'متاح بلا إنترنت',
     remove: 'هل تحذف المقطع من هاتفك؟ يمكنك سماعه من الإنترنت وتحميله مرة أخرى متى شئت.',
     removeYes: 'نعم، احذفه',
+    like: (n) => `الإعجاب بـ${n}`,
+    unlike: (n) => `إلغاء الإعجاب بـ${n}`,
+    likes: (n) => `عدد المعجبين ${n}`,
   },
   en: {
     all: 'All',
@@ -55,6 +62,9 @@ export const CLIP_PLAYER_TEXT: Readonly<Record<Lang, ClipPlayerText>> = {
     offline: 'Available offline',
     remove: 'Remove this clip from your phone? You can still play it online and download it again at any time.',
     removeYes: 'Yes, remove it',
+    like: (n) => `Like ${n}`,
+    unlike: (n) => `Take back the like of ${n}`,
+    likes: (n) => `${n} likes`,
   },
   fr: {
     all: 'Tout',
@@ -72,6 +82,9 @@ export const CLIP_PLAYER_TEXT: Readonly<Record<Lang, ClipPlayerText>> = {
     offline: 'Disponible hors ligne',
     remove: 'Supprimer cet extrait de votre téléphone ? Vous pourrez toujours l’écouter en ligne et le télécharger à nouveau.',
     removeYes: 'Oui, supprimer',
+    like: (n) => `Aimer ${n}`,
+    unlike: (n) => `Ne plus aimer ${n}`,
+    likes: (n) => `J’aime : ${n}`,
   },
   de: {
     all: 'Alle',
@@ -89,6 +102,9 @@ export const CLIP_PLAYER_TEXT: Readonly<Record<Lang, ClipPlayerText>> = {
     offline: 'Offline verfügbar',
     remove: 'Diesen Clip von Ihrem Telefon löschen? Sie können ihn weiterhin online hören und jederzeit wieder herunterladen.',
     removeYes: 'Ja, löschen',
+    like: (n) => `${n} gefällt mir`,
+    unlike: (n) => `Gefällt mir für ${n} zurücknehmen`,
+    likes: (n) => `Gefällt mir: ${n}`,
   },
   pt: {
     all: 'Tudo',
@@ -106,6 +122,9 @@ export const CLIP_PLAYER_TEXT: Readonly<Record<Lang, ClipPlayerText>> = {
     offline: 'Disponível offline',
     remove: 'Eliminar este clipe do seu telemóvel? Pode continuar a ouvi-lo online e transferi-lo novamente quando quiser.',
     removeYes: 'Sim, eliminar',
+    like: (n) => `Gostar de ${n}`,
+    unlike: (n) => `Deixar de gostar de ${n}`,
+    likes: (n) => `Gostos: ${n}`,
   },
   ur: {
     all: 'سب',
@@ -123,5 +142,8 @@ export const CLIP_PLAYER_TEXT: Readonly<Record<Lang, ClipPlayerText>> = {
     offline: 'انٹرنیٹ کے بغیر دستیاب',
     remove: 'کیا یہ آواز اپنے فون سے حذف کریں؟ آپ اسے انٹرنیٹ سے سن سکتے ہیں اور جب چاہیں دوبارہ ڈاؤن لوڈ کر سکتے ہیں۔',
     removeYes: 'ہاں، حذف کریں',
+    like: (n) => `${n} پسند کریں`,
+    unlike: (n) => `${n} کی پسند واپس لیں`,
+    likes: (n) => `پسند: ${n}`,
   },
 };

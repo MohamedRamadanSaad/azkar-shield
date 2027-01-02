@@ -46,7 +46,7 @@ it('the day’s first opening has the celebration, then the bunting stays; the l
   // On the other pages too, and not on the day's second opening.
   await press('celebration');
   await waitFor(() => expect(screen.queryByTestId('celebration')).toBeNull(), { timeout: 3000 });
-  await press('tab-hisn');
+  await press('tab-clips');
   await waitFor(() => expect(screen.getByTestId('decor-strip')).toBeTruthy());
   expect(await AsyncStorage.getItem('decor.party')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 });
@@ -70,7 +70,7 @@ it('nothing shows outside its days, where he put it off, or when the site put it
   await waitFor(() => expect(screen.getByTestId('moving-words')).toBeTruthy());
   expect(screen.getByTestId('moving-words').props.accessibilityLabel).toBe(WORDS.text);
   expect(screen.queryByTestId('decor-strip')).toBeNull();
-  await press('tab-hisn');
+  await press('tab-clips');
   await waitFor(() => expect(screen.queryByTestId('moving-words')).toBeNull());
 });
 

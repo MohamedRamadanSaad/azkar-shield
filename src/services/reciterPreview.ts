@@ -4,6 +4,7 @@
  * pressing the same one again, choosing, or closing the sheet stops it.
  */
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { clipVoice } from './oneVoice';
 import { ayahAudioUrl } from '../domain/quranSettings';
 
 let player: AudioPlayer | null = null;
@@ -34,6 +35,7 @@ export async function togglePreview(reciter: string, g: number): Promise<void> {
   const again = playing === reciter;
   stopPreview();
   if (again) return;
+  clipVoice.hush();
   try {
     await setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined);
     const p = createAudioPlayer({ uri: ayahAudioUrl(reciter, g) });

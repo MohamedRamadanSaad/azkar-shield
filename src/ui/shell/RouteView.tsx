@@ -275,7 +275,7 @@ function Pages(props: RouteViewProps) {
           onSources={() => go({ name: 'sources', back: { name: 'about' } })}
         />
       )}
-      {route.name === 'clips' && <ClipsScreen />}
+      {route.name === 'clips' && <ClipsScreen show={route.show} />}
       {/* The mail is kept apart: a fault in one of its pages stays in that page (Mohamed, 31 Dec). */}
       {route.name === 'letters' && (
         <LettersGuard key="letters" onBack={goBackOne}>

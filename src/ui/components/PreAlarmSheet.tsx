@@ -36,7 +36,7 @@ interface Props {
   readonly pickers: SoundPickers;
 }
 
-const ICON: Record<PreAlarmSound, IconName> = { adhan: 'bell', takbir: 'star', suggested: 'headphones', ringtone: 'music', file: 'file' };
+const ICON: Record<PreAlarmSound, IconName> = { adhan: 'bell', takbir: 'star', suggested: 'cloudSound', ringtone: 'music', file: 'file' };
 
 export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
   const { settings, updateSettings } = useApp();

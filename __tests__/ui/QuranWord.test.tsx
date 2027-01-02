@@ -10,7 +10,7 @@ import { processColor, StyleSheet, View } from 'react-native';
 
 import { tajweedColors } from '../../src/domain/tajweed';
 import { ayahWordsOn, markRoom, MushafPage, numbersOn, plainRuns, tokensOf, wholeAyah, type AyahWord } from '../../src/ui/mushaf/MushafPage';
-import { AyahNumberMark, nativeWordProps, NUMBER_CUT_EM, NUMBER_ROOM_EM, NUMBER_SCALE, QuranWords } from '../../src/ui/mushaf/QuranWord';
+import { AyahNumberMark, nativeWordProps, NUMBER_CUT_EM, NUMBER_ROOM_EM, NUMBER_SCALE, QuranWords, QuranWordText, splitAyahNumber } from '../../src/ui/mushaf/QuranWord';
 import { FONTS } from '../../src/ui/theme';
 
 jest.mock('../../modules/quran-text', () => {
@@ -324,4 +324,16 @@ describe('tajweedColoursDrawn', () => {
     expect(at('android', 31)).toBe(true);
     expect(at('android', 35)).toBe(true);
   });
+});
+
+it('the ayah number reaches the drawing whole, and never widens its word on a phone that parts its digits (a reader’s phone, 2 Jan 2027)', async () => {
+  for (const [word, number] of [['يُؤۡمِنُونَ', '۝٤٧'], ['يُؤۡمِنُونَ', '٤٧']]) {
+    const r = await render(<QuranWordText testID="w" draw={{ word: `${word}${NBSP}${number}`, lead: 1, trail: 1, bold: true, fontFamily: 'riwaya', fontSize: 20, ink: '#000' }} style={{}} />);
+    expect(natives()[0]).toMatchObject({ text: `${NBSP}${word}${NBSP}${number}${NBSP}`, regularFrom: 1 + word.length });
+    const text = screen.getByTestId('w', { includeHiddenElements: true });
+    expect([text.props.children].flat(3).join('')).toBe(`${NBSP}${word}${NBSP}۝${NBSP}`);
+    expect(text.props.accessibilityLabel).toBe(`${word}${NBSP}${number}`);
+    expect(splitAyahNumber(`${word}${NBSP}${number}`)).toEqual([word, `${NBSP}${number}`]);
+    await r.unmount();
+  }
 });
