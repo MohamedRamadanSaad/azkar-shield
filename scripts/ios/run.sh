@@ -1,0 +1,35 @@
+#!/bin/bash
+# One set of pictures (scripts/ios/shots.json) on a fresh simulator: the app as it opens for the first
+# time, then the gallery's pages. Runs on the Mac of .github/workflows/ios.yml, from the repository.
+set -eu
+SET=$1
+field() { node -e 'const s=JSON.parse(process.argv[1]); process.stdout.write(String(s[process.argv[2]] ?? ""))' "$SET" "$1"; }
+DEVICE=$(field device); PAGES=$(field pages)
+APP=com.mramadan.muslimshield
+mkdir -p shots work
+tar xzf js.tgz -C work
+tar xzf native.tgz -C work
+for kind in app gallery; do
+  cp -R work/MuslimShield.app "work/$kind.app"
+  cp -R "work/$kind/." "work/$kind.app/"
+  # Its contents changed, so it is sealed again, with the same entitlements.
+  codesign --force --sign - --preserve-metadata=entitlements "work/$kind.app"
+done
+xcrun simctl list runtimes | tail -5
+TYPE=$(xcrun simctl list devicetypes | grep -F "$DEVICE (" | head -1 | sed -E 's/.*\((com\.apple[^)]*)\).*/\1/')
+ID=$(xcrun simctl create shots "$TYPE")
+xcrun simctl boot "$ID"
+xcrun simctl bootstatus "$ID" -b >/dev/null
+xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+SIZE=$(field size); [ -z "$SIZE" ] || xcrun simctl ui "$ID" content_size "$SIZE"
+
+xcrun simctl install "$ID" work/app.app
+xcrun simctl launch --stdout="$PWD/shots/app.log" --stderr="$PWD/shots/app.log" "$ID" $APP
+for s in 2 5 10; do sleep $s; xcrun simctl io "$ID" screenshot --type=jpeg "shots/app-$s.jpg"; done
+xcrun simctl spawn "$ID" launchctl list | grep $APP || { echo "the app closed"; xcrun simctl spawn "$ID" log show --last 1m --predicate 'processImagePath CONTAINS "MuslimShield" OR eventMessage CONTAINS "muslimshield"' | tail -80; }
+xcrun simctl uninstall "$ID" $APP
+xcrun simctl install "$ID" work/gallery.app
+scripts/ios/shots.sh "$ID" shots $PAGES
+cp -R ~/Library/Logs/DiagnosticReports shots/reports 2>/dev/null || true
+ls shots | head -50
+[ ! -s shots/crashed.txt ] || { echo "Pages that closed the app:"; cat shots/crashed.txt; exit 1; }

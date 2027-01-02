@@ -8,10 +8,13 @@ import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'r
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { useUi } from '../useUi';
 import { Icon, type IconName } from '../components/Icon';
+import { shareUrl } from '../../domain/store';
+import { IPHONE } from '../../phone';
+import { rateInStore } from '../../services/reviewPrompt';
 import { FACEBOOK_URL, PRIVACY_POLICY_URL, WEBSITE_URL } from '../links';
 
-/** The app's Google Play page. */
-export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.mramadan.muslimshield';
+/** The app's page in the phone's store. */
+export const PLAY_URL = shareUrl(IPHONE);
 
 /** The hadith's number in the Hadith Encyclopedia (HadeethEnc), opened in the Hadith section. */
 export const DUA_HADITH_ID = 3219;
@@ -71,7 +74,7 @@ export function AboutScreen({ onOpenHadith, onSources }: Props) {
 
       <View style={[styles.card, styles.list, { backgroundColor: c.card, borderColor: c.line }]}>
         {row('about-share', 'share', a.share, () => void shareApp(t.about.shareMessage))}
-        {row('about-rate', 'star', a.rate, () => Linking.openURL(PLAY_URL).catch(() => undefined))}
+        {row('about-rate', 'star', a.rate, () => (IPHONE ? void rateInStore() : Linking.openURL(PLAY_URL).catch(() => undefined)))}
         {onSources ? row('about-sources', 'scroll', t.sources.title, onSources) : null}
         {row('about-website', 'globe', t.settings.website, () => Linking.openURL(WEBSITE_URL).catch(() => undefined))}
         {row('about-facebook', 'community', t.settings.facebook, () => Linking.openURL(FACEBOOK_URL).catch(() => undefined))}

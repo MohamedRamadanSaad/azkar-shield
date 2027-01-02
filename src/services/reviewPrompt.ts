@@ -4,7 +4,9 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking } from 'react-native';
-import { openStorePage } from '../../modules/store-review';
+import { openStorePage, requestReview } from '../../modules/store-review';
+import { APP_PAGE, rateUrl } from '../domain/store';
+import { IPHONE } from '../phone';
 import { reviewPromptOf, type ReviewPromptState } from '../domain/reviewPrompt';
 
 export const REVIEW_PROMPT_KEY = 'reviewPrompt.v1';
@@ -29,6 +31,13 @@ const PACKAGE = 'com.mramadan.muslimshield';
  * Play's quota, or an install not from Play — and the app can't tell): straight to the store page, always.
  */
 export async function rateInStore(): Promise<void> {
+  if (IPHONE) {
+    // Apple's page once the app is in its store; before that (TestFlight) its own sheet.
+    const url = rateUrl(true);
+    if (url) await Linking.openURL(url).catch(() => undefined);
+    else if ((await requestReview()) === 'unavailable') await Linking.openURL(APP_PAGE).catch(() => undefined);
+    return;
+  }
   if (openStorePage()) return;
   try {
     await Linking.openURL(`market://details?id=${PACKAGE}`);

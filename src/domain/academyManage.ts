@@ -103,7 +103,7 @@ export interface Invite {
   readonly full: boolean;
 }
 export const INVITE_URL = 'https://sabil-elmomneen.org/join/';
-export const APP_URL = 'https://play.google.com/store/apps/details?id=com.mramadan.muslimshield';
+export { PLAY_PAGE as APP_URL } from './store';
 /** A code as people type it: small letters, spaces, or the whole link pasted. */
 export const inviteCode = (typed: string) => (typed.split(/\/join\//i).at(-1) ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 export const waLink = (phone: string, text: string) => `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;

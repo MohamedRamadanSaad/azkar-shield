@@ -19,8 +19,8 @@ import { NotoNastaliqUrdu_400Regular } from '@expo-google-fonts/noto-nastaliq-ur
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { registerRootComponent } from 'expo';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, ScrollView, View } from 'react-native';
-import { SafeAreaFrameContext, SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Animated, Platform, ScrollView, View } from 'react-native';
+import { initialWindowMetrics, SafeAreaFrameContext, SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AZKAR } from '../../src/data/azkar';
 import { DEFAULT_MISBAHA, type MisbahaState } from '../../src/domain/misbaha';
 import { computeDayTimes } from '../../src/domain/prayerTimes';
@@ -1961,6 +1961,16 @@ function Root() {
   const [m] = useAmiri({ KFGQPCHafs: require('../../assets/fonts/KFGQPC-Hafs-V30.ttf'), 'KFGQPC-warsh': require('../quran/riwayat/warsh/KFGQPC Warsh V30.ttf') });
   const [n] = useAmiri({ NotoNastaliqUrdu_400Regular });
   if (!a || !p || !m || !n) return null;
+  // On an iPhone simulator (scripts/ios/gallery.js) the insets are the phone's own.
+  if (Platform.OS !== 'web') {
+    return (
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+        <AppProvider services={services} clock={() => (page === 'app-live' ? new Date() : NOW)}>
+          <Page />
+        </AppProvider>
+      </SafeAreaProvider>
+    );
+  }
   return (
     // The insets are given directly (a provider would measure the browser's, which are zero).
     <SafeAreaFrameContext.Provider value={{ x: 0, y: 0, width: window.innerWidth, height: window.innerHeight }}>

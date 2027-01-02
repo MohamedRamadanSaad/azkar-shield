@@ -1,0 +1,105 @@
+name: iPhone
+
+# The iPhone app on a simulator, unsigned: built, opened, and its pages photographed (Mohamed, 2 Jan 2027).
+# dev-ios is the iPhone's own branch; nothing here runs on main. Standard macOS machines only: they are
+# free for a public repository, the -xlarge ones are paid.
+on:
+  push:
+    branches: [dev-ios, 'ios/**']
+    paths-ignore: ['update.json', 'docs/**', '**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_PLATFORM: ios
+  APP_BUILD: ${{ github.run_number }}
+  EXPO_NO_TELEMETRY: 1
+
+jobs:
+  # The two bundles, the app's own and the gallery's, need no Mac.
+  js:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      shots: ${{ steps.plan.outputs.shots }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: The app's bundle
+        run: |
+          mkdir -p out/app out/gallery
+          npx expo export:embed --platform ios --dev false --entry-file index.ts --bundle-output out/app/main.jsbundle --assets-dest out/app --bytecode
+      - name: The gallery's bundle
+        env: { EXPO_OVERRIDE_METRO_CONFIG: scripts/ios/metro.config.js }
+        run: npx expo export:embed --platform ios --dev false --entry-file scripts/ios/gallery.js --bundle-output out/gallery/main.jsbundle --assets-dest out/gallery --bytecode
+      - run: tar czf js.tgz -C out app gallery
+      - uses: actions/upload-artifact@v4
+        with: { name: js, path: js.tgz, retention-days: 3 }
+      - id: plan
+        run: echo "shots=$(node -p "JSON.stringify(require('./scripts/ios/shots.json').sets)")" >> "$GITHUB_OUTPUT"
+
+  # The native part: kept between runs, built again only when something native changes.
+  native:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - id: kept
+        uses: actions/cache@v4
+        with:
+          path: native.tgz
+          key: ios-sim-${{ hashFiles('package-lock.json', 'app.json', 'app.config.js', 'version.json', 'plugins/**', 'patches/**', 'modules/**/ios/**', 'modules/**/expo-module.config.json', 'assets/sounds/*_ios.*', 'assets/icon.png', 'targets/**', '.github/workflows/ios.yml') }}
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: npm ci
+      - if: steps.kept.outputs.cache-hit != 'true'
+        name: Generate the native iPhone project
+        run: |
+          xcodebuild -version
+          npx expo prebuild --platform ios --no-install
+          cd ios && pod install
+      - if: steps.kept.outputs.cache-hit != 'true'
+        name: Build for the simulator
+        run: |
+          cd ios
+          WS=$(ls -d *.xcworkspace); SCHEME=${WS%.xcworkspace}
+          set -o pipefail
+          SKIP_BUNDLING=1 xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO build 2>&1 | tee "$RUNNER_TEMP/xcode.log" | xcbeautify --quiet
+          APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          du -sh "$APP"
+          mkdir -p ../sim && cp -R "$APP" ../sim/MuslimShield.app && cd .. && tar czf native.tgz -C sim MuslimShield.app
+      - if: failure()
+        run: |
+          grep -nE "error:|Undefined symbol|ld: " "$RUNNER_TEMP/xcode.log" | sort -u | head -60
+      - uses: actions/upload-artifact@v4
+        with: { name: native, path: native.tgz, retention-days: 3 }
+
+  shots:
+    needs: [js, native]
+    runs-on: xcode-27
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        set: ${{ fromJson(needs.js.outputs.shots) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - name: Open the app and photograph its pages
+        run: bash scripts/ios/run.sh '${{ toJson(matrix.set) }}'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'shots-${{ matrix.set.name }}', path: shots, retention-days: 7 }

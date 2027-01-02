@@ -1,5 +1,8 @@
 {
-  "platforms": ["android"],
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["VideoPlayerModule"]
+  },
   "android": {
     "modules": ["expo.modules.videoplayer.VideoPlayerModule"]
   }

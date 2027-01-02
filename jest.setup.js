@@ -1,6 +1,9 @@
 // All date tests are written for Riyadh (UTC+3, no DST).
 process.env.TZ = 'Asia/Riyadh';
 
+// The tests are Android's, as the app was; an iPhone's own tests mock this again.
+jest.mock('./src/phone', () => ({ IPHONE: false }));
+
 // Pages draw complete at once in tests (src/ui/deferred.tsx); the deferral's own test turns it back on.
 globalThis.__NO_DEFER__ = true;
 

@@ -8,7 +8,8 @@ import { getContentUriAsync } from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
 import { sharePictureWith } from '../../../modules/store-review/src/StoreReview';
-import { APP_URL } from '../../domain/academyManage';
+import { shareUrl } from '../../domain/store';
+import { IPHONE } from '../../phone';
 import { Segmented } from '../components/Segmented';
 import { blocks, BOLD, MARK, letterMessage, saidOf, sharedLine, UNDER, type Letter, type LetterPara } from '../../domain/letters';
 import { comma } from '../../i18n/format';
@@ -285,6 +286,7 @@ function Reactions({ letter, onShare }: { letter: Letter; onShare: () => void })
 }
 
 /** What goes with a shared article: in Arabic, as it is. */
+const APP_URL = shareUrl(IPHONE);
 const FROM = { from: 'من «بريد درع المسلم»، مقال جديد كل يوم.', get: 'حمّل تطبيق درع المسلم من المتجر:', watch: 'شاهد الفيديو:' } as const;
 
 /**
@@ -311,7 +313,7 @@ export function ShareLetter({ letter, onClose, first }: { letter: Letter; onClos
       }
       const uri = await captureRef(ref as never, { format: 'png', quality: 1, width: PICTURE_W, height: PICTURE_H, result: 'tmpfile' });
       const under = [`*${letter.title}*`, sharedLine(letter), `${FROM.from}\n${FROM.get}\n${APP_URL}`].filter(Boolean).join('\n\n');
-      const open = Platform.OS === 'android' ? await getContentUriAsync(uri).catch(() => null) : null;
+      const open = Platform.OS === 'android' ? await getContentUriAsync(uri).catch(() => null) : IPHONE ? uri : null;
       if (open && sharePictureWith(open, under, w.sharePicture)) {
         setBusy(false);
         return;

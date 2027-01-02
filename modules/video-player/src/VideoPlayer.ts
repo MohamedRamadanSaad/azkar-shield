@@ -1,5 +1,5 @@
 /**
- * YouTube's own player inside a page of the app (Android only). Absent on iOS, on the web and in tests, where
+ * YouTube's own player inside a page of the app (Android and iPhone). Absent on the web and in tests, where
  * `VideoPlayerNative` is null and the video opens in YouTube instead.
  */
 import type { ComponentType, Ref } from 'react';
@@ -19,6 +19,6 @@ export interface VideoPlayerNativeProps extends ViewProps {
   readonly onGone?: () => void;
 }
 
-const present = Platform.OS === 'android' && !!requireOptionalNativeModule('VideoPlayer');
+const present = Platform.OS !== 'web' && !!requireOptionalNativeModule('VideoPlayer');
 
 export const VideoPlayerNative: ComponentType<VideoPlayerNativeProps> | null = present ? (requireNativeView<VideoPlayerNativeProps>('VideoPlayer') as ComponentType<VideoPlayerNativeProps>) : null;

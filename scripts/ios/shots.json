@@ -1,0 +1,10 @@
+{
+  "about": "What the iPhone workflow photographs: for each set a phone, the gallery's pages (scripts/screens/gallery.tsx), and the flags added to each.",
+  "sets": [
+    {
+      "name": "first",
+      "device": "iPhone 17",
+      "pages": "home home-light home-en azkar azkar-light misbaha hisn quran quran-plain mushaf mushaf-plain mushaf-plain-tajweed mushaf-night more settings settings-adhan qibla calendar stats wird hadith hadith-read riyadh library talib-programs academy-start about sources letters clips adhan-screen-maghrib"
+    }
+  ]
+}

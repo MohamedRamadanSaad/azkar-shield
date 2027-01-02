@@ -4,7 +4,9 @@
  * already has for the prayer's alert, asked for by its name, so nothing is added to the app.
  */
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { Paths } from 'expo-file-system';
 import { soundBase } from '../data/muezzins';
+import { IPHONE } from '../phone';
 import type { MuezzinId } from '../domain/types';
 
 let player: AudioPlayer | null = null;
@@ -38,7 +40,9 @@ export async function playPreview(id: MuezzinId, name = '', onEnd: () => void = 
   const mine = turn;
   await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => undefined);
   if (turn !== mine) return;
-  const p = createAudioPlayer({ uri: soundBase(id, undefined) });
+  // Android knows the file by its name; an iPhone by its place inside the app.
+  const file = soundBase(id, undefined);
+  const p = createAudioPlayer({ uri: IPHONE ? `${Paths.bundle.uri.replace(/\/?$/, '/')}${file}.mp3` : file });
   player = p;
   p.addListener('playbackStatusUpdate', (st) => {
     if (player !== p || !st.didJustFinish) return;
