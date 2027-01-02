@@ -53,6 +53,7 @@ const INDEX = {
 const saved = jest.mocked(savedClips);
 const fresh = jest.mocked(newClips);
 const shelf = (clips: Clip[], groups: ClipGroup[] = []) => ({ clips, groups, hearts: { ih5: 7 } });
+const mockShow = jest.fn();
 /** The page with its places, as the shell gives it them. */
 function Page({ first, show }: { first?: ClipsAt; show?: number }) {
   const [at, setAt] = useState<ClipsAt | undefined>(first);
@@ -60,7 +61,7 @@ function Page({ first, show }: { first?: ClipsAt; show?: number }) {
   return (
     <>
       <Text testID="open-menu" onPress={() => setMenu(true)}>{at?.item ? 'item' : 'list'}</Text>
-      <ClipsScreen show={show} at={at} menu={menu} onMenuClose={() => setMenu(false)} onTag={setAt} onItem={setAt} />
+      <ClipsScreen show={show} at={at} menu={menu} onMenuClose={() => setMenu(false)} onTag={setAt} onItem={setAt} onShow={mockShow} />
     </>
   );
 }
@@ -254,6 +255,31 @@ describe('«مختارات صوتية» (Mohamed, 25 and 28 Dec)', () => {
     await say({ currentIndex: 1, duration: 68, playing: false, didJustFinish: true });
     expect(track('clip-play-jamanahum')).toBe(`تشغيل ${own.name}`);
     expect(mockList.destroy).toHaveBeenCalled();
+  });
+
+  it('what is heard is pinned at the foot of the page: stopped, played, found and ended from there (Mohamed, 2 Jan 2027)', async () => {
+    await renderWithApp(<Page />);
+    await screen.findByTestId('clip-eid1');
+    expect(screen.queryByTestId('clip-bar')).toBeNull();
+    await fireEvent.press(screen.getByTestId('clip-play-eid1'));
+    const say = (st: object) => act(async () => mockAudio.say({ currentIndex: 0, isLoaded: true, isBuffering: false, playing: true, currentTime: 12, duration: 42, ...st }));
+    await say({});
+    expect(screen.getByTestId('clip-bar-name')).toHaveTextContent('تكبيرات العيد٠:١٢ من ٠:٤٢');
+    // Another library: his clip is not in the list, and its bar is.
+    await fireEvent.changeText(screen.getByTestId('clips-search'), 'لا شيء بهذا الاسم');
+    expect(screen.queryByTestId('clip-eid1')).toBeNull();
+    mockList.pause.mockClear();
+    await fireEvent.press(screen.getByTestId('clip-bar-play'));
+    expect(mockList.pause).toHaveBeenCalledTimes(1);
+    await say({ playing: false });
+    expect(screen.getByTestId('clip-bar-play').props.accessibilityLabel).toBe('تشغيل تكبيرات العيد');
+    mockList.play.mockClear();
+    await fireEvent.press(screen.getByTestId('clip-bar-play'));
+    expect(mockList.play).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByTestId('clip-bar-name'));
+    expect(mockShow).toHaveBeenLastCalledWith({ lib: 'q' });
+    await fireEvent.press(screen.getByTestId('clip-bar-close'));
+    expect(screen.queryByTestId('clip-bar')).toBeNull();
   });
 
   it('a touch on the wave goes to that moment, or starts the clip from it', async () => {

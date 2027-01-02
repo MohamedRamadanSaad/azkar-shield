@@ -8,7 +8,7 @@
  *
  * A side menu has its libraries, each with its tags (Mohamed, 2 Jan 2027: «انت بتزود عليه مش بتغيره»), and the tags of the open
  * one stay above the cards. Every audio of دار الإسلام stands with his clips in the same cards (domain/audioLib); one of many
- * parts opens to them. Under a card he puts marks at any moment of it, and goes on from them.
+ * parts opens to them. What is heard stays at the foot of the page (ClipBar). Under a card he puts marks at any moment of it, and goes on from them.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
@@ -28,6 +28,7 @@ import { clipUrl } from '../../services/clips';
 import { useApp } from '../../state/AppState';
 import { AudioDrawer } from '../clips/AudioDrawer';
 import { ClipAlarmSheet, useAlarmWords } from '../clips/ClipAlarmSheet';
+import { ClipBar } from '../clips/ClipBar';
 import { ClipWave } from '../clips/ClipWave';
 import { useAudioLib } from '../clips/useAudioLib';
 import { useClips } from '../clips/useClips';
@@ -67,11 +68,13 @@ interface Props {
   /** Another library or tag, in the place of this one; and an item, which the phone's back button closes. */
   onTag?: (at: ClipsAt) => void;
   onItem?: (at: ClipsAt) => void;
+  /** To what is heard, where he played it from. */
+  onShow?: (at?: ClipsAt) => void;
 }
 
 const nothing = () => undefined;
 
-export function ClipsScreen({ show, at = CLIPS_HOME, menu = false, onMenuClose = nothing, onTag = nothing, onItem = nothing }: Props) {
+export function ClipsScreen({ show, at = CLIPS_HOME, menu = false, onMenuClose = nothing, onTag = nothing, onItem = nothing, onShow = nothing }: Props) {
   const { settings } = useApp();
   const { t, f, lang, tokens: c } = useUi();
   const [w, p, a] = [t.clips, CLIP_PLAYER_TEXT[lang], AUDIO_LIB_TEXT[lang]];
@@ -140,6 +143,8 @@ export function ClipsScreen({ show, at = CLIPS_HOME, menu = false, onMenuClose =
   useEffect(() => {
     const index = sought.current ? shown.findIndex((x) => x.clip.id === sought.current) : -1;
     if (index > 0) rows.current?.scrollToIndex({ index, animated: false });
+    // The first has the words of its item above it.
+    else if (index === 0) rows.current?.scrollToOffset({ offset: 0, animated: false });
     if (settled) sought.current = null;
   }, [show, shown, settled]);
   const near = useCallback(({ index, averageItemLength }: { index: number; averageItemLength: number }) => {
@@ -361,6 +366,7 @@ export function ClipsScreen({ show, at = CLIPS_HOME, menu = false, onMenuClose =
         ListEmptyComponent={loading || state === 'offline' || lib.failed ? undefined : <Text testID="clips-empty" style={[styles.status, { color: c.muted }]}>{query.trim() ? p.none : w.empty}</Text>}
         ListFooterComponent={shown.length && open0 === 'q' && !at.item ? <Text style={[styles.lead, { color: c.muted }]}>{w.lead}</Text> : undefined}
       />
+      <ClipBar onShow={onShow} />
       <AudioDrawer visible={menu} onClose={onMenuClose} at={at} marks={marks.length} tagsOf={tagsOf} shows={(id) => id === 'q' || id === 'f' || id === 'i' || all.some((l) => l.id === id) || tagsOf(id).length > 0} onOpen={onTag} />
       {alarm ? <ClipAlarmSheet clip={alarm} getting={getting === alarm.id} failed={failed === alarm.id} get={get} onClose={() => setOpen(null)} /> : null}
       <BottomSheet visible={asking !== null} onClose={() => setAsking(null)} background={c.card} rtl={isRtl(lang)} testID="clip-remove-sheet">
