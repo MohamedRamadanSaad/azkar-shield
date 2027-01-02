@@ -266,6 +266,32 @@ describe('the mail in the app', () => {
     expect(lettersStore.get().said).toEqual({ 100: 1 });
   });
 
+  it('keeps «أعجبني» beside him while he reads; pressed, it is said and goes, and it comes back if it was not sent (Mohamed, 2 Jan)', async () => {
+    await fill();
+    const view = await renderWithApp(<LetterScreen id={100} onBack={jest.fn()} />);
+    // Nothing floats until the page knows how tall it is.
+    expect(screen.queryByTestId('letter-float')).toBeNull();
+    const measured = () => fireEvent(screen.getByTestId('letter-scroll'), 'layout', { nativeEvent: { layout: { width: 390, height: 700 } } });
+    await measured();
+    expect(screen.getByTestId('letter-float-like').props.accessibilityLabel).toBe(w.words[0]);
+    answer = () => null;
+    await press('letter-float-like');
+    await waitFor(() => expect(screen.getByTestId('letter-float-not-sent')).toBeTruthy());
+    expect(lettersStore.get().said).toEqual({});
+    answer = () => ({ words: [1, 0, 0, 0] });
+    await press('letter-float-like');
+    expect(calls.at(-1)!.body).toMatchObject({ word: 0 });
+    expect(lettersStore.get().said).toEqual({ 100: 0 });
+    await waitFor(() => expect(screen.queryByTestId('letter-float')).toBeNull(), { timeout: 2500 });
+    // The words at the end stay, and say what he said.
+    expect(screen.getByTestId('letter-like').props.accessibilityState).toMatchObject({ selected: true });
+    await view.unmount();
+    // Opened again, it is not there.
+    await renderWithApp(<LetterScreen id={100} onBack={jest.fn()} />);
+    await measured();
+    expect(screen.queryByTestId('letter-float')).toBeNull();
+  });
+
   it('shows a video by its picture, and asks YouTube for nothing more until it is pressed', async () => {
     expect(cleanLetter({ ...one(5), body: [], video: 'x' })).toBeNull();
     expect(cleanLetter({ ...one(5), body: [], video: 'dQw4w9WgXcQ' })).toMatchObject({ video: 'dQw4w9WgXcQ', body: [] });
