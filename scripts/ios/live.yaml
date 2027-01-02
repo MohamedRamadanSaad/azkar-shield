@@ -29,11 +29,15 @@ appId: com.mramadan.muslimshield
 - tapOn: { id: tour-skip, optional: true }
 - takeScreenshot: live-08-home
 - tapOn: { id: tab-azkar }
+- extendedWaitUntil: { visible: { id: tour-next }, timeout: 8000, optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: live-09-azkar
+- tapOn: { id: tour-next, optional: true }
 - tapOn: { id: tab-quran }
 - extendedWaitUntil: { visible: ".*الفاتحة.*", timeout: 20000, optional: true }
 - takeScreenshot: live-10-quran
 - tapOn: { id: tab-more }
+- waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: live-11-more
 - scrollUntilVisible: { element: { id: more-settings }, direction: DOWN, optional: true }
 - tapOn: { id: more-settings }

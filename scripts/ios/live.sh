@@ -19,6 +19,8 @@ export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=300000
 OK=0
 (cd shots && ../work/maestro/bin/maestro --device "$ID" test ../scripts/ios/live.yaml --debug-output ../shots/maestro) || OK=1
 xcrun simctl io "$ID" screenshot --type=jpeg shots/live-end.jpg || true
+# Maestro keeps its pictures in a hidden folder, which is not uploaded.
+find shots -path '*.maestro*' -name '*.png' | while read -r f; do sips -s format jpeg "$f" --out "shots/$(basename "${f%.png}").jpg" >/dev/null 2>&1 || cp "$f" shots/; done
 # What the phone holds: the notifications, and the widgets' files.
 DATA=$(xcrun simctl get_app_container "$ID" com.mramadan.muslimshield data)
 find "$DATA/Library" -name '*.json' -path '*widgets*' -exec ls -la {} + > shots/widget-files.txt 2>/dev/null || true

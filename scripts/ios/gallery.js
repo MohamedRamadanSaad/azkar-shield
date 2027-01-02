@@ -47,7 +47,8 @@ const hostDown = (f) => {
   for (let x = f; x; x = x.child) if (typeof x.type === 'string' && x.stateNode) return x;
   return null;
 };
-const publicOf = (f) => (f && f.stateNode && f.stateNode.canonical && f.stateNode.canonical.publicInstance) || null;
+// Made on the first asking, so the renderer is asked for it.
+const publicOf = (f) => (f ? require('react-native/Libraries/ReactNative/RendererImplementation').getPublicInstanceFromInternalInstanceHandle(f) : null);
 
 class Input {}
 Object.defineProperty(Input.prototype, 'value', { configurable: true, set(v) { this.text = v; }, get() { return this.text; } });
@@ -77,9 +78,11 @@ class Element extends Input {
     let up = this.fiber.return;
     while (up && up.type !== 'RCTScrollView') up = up.return;
     const box = publicOf(up);
-    if (!me || !box) return;
+    const inside = publicOf(hostDown(up && up.child));
+    if (!me || !box || !inside) return;
     const commands = require('react-native/Libraries/Components/ScrollView/ScrollViewCommands').default;
-    me.measureInWindow((_x, y) => box.measureInWindow((_bx, by) => commands.scrollTo(box, 0, Math.max(0, y - by), false)));
+    // Again as the page settles: what is above it may still grow.
+    for (const wait of [0, 600, 1500]) setTimeout(() => me.measureInWindow((_x, y) => inside.measureInWindow((_bx, by) => commands.scrollTo(box, 0, Math.max(0, y - by), false))), wait);
   }
 }
 const kept = new Map();
@@ -103,4 +106,5 @@ globalThis.document = {
 };
 
 if (shot.startsWith('widgets-')) require('./widgetsPage');
+else if (shot.startsWith('check-')) require('./checkPage');
 else require('../screens/gallery');

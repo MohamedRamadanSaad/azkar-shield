@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Dimensions, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { IPHONE } from '../../phone';
 import Svg, { Path, Rect as Box } from 'react-native-svg';
 import { clearOf, darkPath, holeOf, placeTip, type Rect } from '../../domain/tour';
 import { TOUR_TEXT } from '../../i18n/tour';
@@ -61,7 +62,21 @@ export function Tour({ steps, onDone }: Props) {
       seen.setValue(still ? 1 : 0);
       if (!still) Animated.timing(seen, { toValue: 1, duration: 220, useNativeDriver: true }).start();
     });
-    return () => void (mine = false);
+    // On the iPhone the page under it can still move after the stop was found (the decoration's strip comes in above it): the
+    // light follows.
+    const watch = IPHONE
+      ? setInterval(() => {
+          void step.find().then((r) => {
+            if (!mine || !alive.current || !r) return;
+            const to = holeOf(r, width, height);
+            setHole((was) => (was && Math.abs(was.x - to.x) + Math.abs(was.y - to.y) > 2 ? to : was));
+          });
+        }, 800)
+      : undefined;
+    return () => {
+      mine = false;
+      clearInterval(watch);
+    };
   }, [at]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const step = steps[at];

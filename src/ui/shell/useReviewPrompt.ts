@@ -6,6 +6,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { answer, noteOpen, shouldAsk, type ReviewAnswer, type ReviewPromptState } from '../../domain/reviewPrompt';
+import { requestReview } from '../../../modules/store-review';
+import { IPHONE } from '../../phone';
 import { loadReviewPrompt, saveReviewPrompt } from '../../services/reviewPrompt';
 import { useOnForeground } from '../useOnForeground';
 
@@ -36,6 +38,14 @@ export function useReviewPrompt(busy: boolean): { visible: boolean; went: boolea
     const timer = setTimeout(() => {
       const s = state.current;
       if (s && shouldAsk(s, Date.now(), false)) {
+        // Apple allows its own sheet only, never a card of the app's (App Review Guidelines, 5.6.1); it shows it three times a year at most.
+        if (IPHONE) {
+          const next = answer(s, 'later', Date.now());
+          state.current = next;
+          saveReviewPrompt(next);
+          void requestReview();
+          return;
+        }
         setWent(false);
         setVisible(true);
       }
