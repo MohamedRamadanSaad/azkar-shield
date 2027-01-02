@@ -31,11 +31,14 @@ it('tells each thing once, and again after its time; what is new is told at once
   const at9 = new Date(2027, 0, 2, 21, 0);
   const later = (min: number) => new Date(at9.getTime() + min * 60_000);
   const kept = tell(['l:3', 'b:azkar'], at9, '1');
-  expect([isTold(kept, ['l:3', 'b:azkar'], 'hour', later(59), '1'), isTold(kept, ['l:3'], 'hour', later(59), '2'), isTold(kept, ['l:3'], 'hour', later(60), '1')]).toEqual([true, true, false]);
-  expect(isTold(kept, ['l:4', 'b:azkar'], 'hour', later(1), '1')).toBe(false);
-  expect([isTold(kept, ['l:3'], 'daily', later(170), '1'), isTold(kept, ['l:3'], 'daily', later(181), '1')]).toEqual([true, false]);
-  expect([isTold(kept, ['l:3'], 'open', later(300), '1'), isTold(kept, ['l:3'], 'open', later(1), '2')]).toEqual([true, false]);
-  expect([isTold('', ['l:3'], 'hour', at9, '1'), isTold('2027-01-02|l:3', ['l:3'], 'hour', at9, '1')]).toEqual([false, false]);
+  expect([isTold(kept, ['l:3', 'b:azkar'], { times: 'hour', every: 60 }, later(59), '1'), isTold(kept, ['l:3'], { times: 'hour', every: 60 }, later(59), '2'), isTold(kept, ['l:3'], { times: 'hour', every: 60 }, later(60), '1')]).toEqual([true, true, false]);
+  // How long the while is, he says on the site.
+  expect([29, 30].map((min) => isTold(kept, ['l:3'], { times: 'hour', every: 30 }, later(min), '1'))).toEqual([true, false]);
+  expect([cleanStage({ ...site, every: 30 }).every, cleanStage({ ...site, every: 0 }).every, cleanStage(site).every]).toEqual([30, 60, 60]);
+  expect(isTold(kept, ['l:4', 'b:azkar'], { times: 'hour', every: 60 }, later(1), '1')).toBe(false);
+  expect([isTold(kept, ['l:3'], { times: 'daily', every: 60 }, later(170), '1'), isTold(kept, ['l:3'], { times: 'daily', every: 60 }, later(181), '1')]).toEqual([true, false]);
+  expect([isTold(kept, ['l:3'], { times: 'open', every: 60 }, later(300), '1'), isTold(kept, ['l:3'], { times: 'open', every: 60 }, later(1), '2')]).toEqual([true, false]);
+  expect([isTold('', ['l:3'], { times: 'hour', every: 60 }, at9, '1'), isTold('2027-01-02|l:3', ['l:3'], { times: 'hour', every: 60 }, at9, '1')]).toEqual([false, false]);
 });
 
 describe('his walk', () => {
