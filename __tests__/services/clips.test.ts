@@ -47,8 +47,8 @@ const answer = (body: unknown, ok = true) => {
 it('keeps the list for the next opening, without what it cannot use', async () => {
   await AsyncStorage.clear();
   expect(await savedClips()).toBeNull();
-  const parts = [{ id: 'eid', name: 'تكبيرات' }];
-  const list = { groups: parts, clips: [{ ...eid, group: 'eid' }] };
+  const parts = [{ id: 'eid', name: 'تكبيرات', lib: 'q' }];
+  const list = { groups: parts, clips: [{ ...eid, group: 'eid' }], hearts: {} };
   answer({ groups: [...parts, { id: 'none', name: 'فارغ' }], clips: [{ ...eid, group: 'eid' }, { id: '../x', name: 'x' }, { id: 'y', name: '' }, null] });
   expect(await newClips()).toEqual(list);
   expect(await savedClips()).toEqual(list);

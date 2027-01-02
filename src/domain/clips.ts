@@ -4,6 +4,7 @@
  * the phone when it is heard or chosen. The one that came with the app (data/alertSounds) needs no internet.
  */
 import { ALERT_SOUNDS, alertSound } from '../data/alertSounds';
+import { LIBS, isTheirs, type LibId } from './audioLib';
 import type { AlertSoundId, Lang, PrayerId, SessionKind, Settings } from './types';
 
 export interface Clip {
@@ -25,11 +26,15 @@ export interface Clip {
 export interface ClipGroup {
   readonly id: string;
   readonly name: string;
+  /** The library of the side menu it is under (domain/audioLib). */
+  readonly lib: LibId;
 }
 /** The list as the site gives it: its parts in the owner's order, and its clips. */
 export interface ClipShelf {
   readonly groups: readonly ClipGroup[];
   readonly clips: readonly Clip[];
+  /** How many hearts each item of دار الإسلام has. */
+  readonly hearts: Readonly<Record<string, number>>;
 }
 /** One that is on this phone. */
 export interface KeptClip extends Clip {
@@ -40,7 +45,7 @@ const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slic
 
 function cleanClip(raw: unknown): Clip | null {
   const o = (raw ?? {}) as Record<string, unknown>;
-  const [id, name] = [text(o.id, 32), text(o.name, 80)];
+  const [id, name] = [text(o.id, 32), text(o.name, 200)];
   // The id goes into a file's name and an address.
   if (!/^[a-z0-9]+$/i.test(id) || !name) return null;
   const group = text(o.group, 32);
@@ -53,14 +58,16 @@ export const cleanClips = (raw: unknown): Clip[] => (Array.isArray(raw) ? raw.fl
 
 /** What the site answered, or what was kept of it: before there were parts it was the clips alone. */
 export function cleanShelf(raw: unknown): ClipShelf {
-  const o = (Array.isArray(raw) ? { clips: raw } : (raw ?? {})) as { groups?: unknown; clips?: unknown };
+  const o = (Array.isArray(raw) ? { clips: raw } : (raw ?? {})) as { groups?: unknown; clips?: unknown; hearts?: unknown };
   const clips = cleanClips(o.clips);
   const groups = (Array.isArray(o.groups) ? o.groups : []).flatMap((g) => {
     const [id, name] = [text((g as { id?: unknown } | null)?.id, 32), text((g as { name?: unknown } | null)?.name, 60)];
     // A part with nothing in it has no tab.
-    return id && name && clips.some((c) => c.group === id) ? [{ id, name }] : [];
+    const lib = LIBS.find((l) => l.id === (g as { lib?: unknown } | null)?.lib)?.id ?? 'q';
+    return id && name && clips.some((c) => c.group === id) ? [{ id, name, lib }] : [];
   });
-  return { groups, clips };
+  const hearts = Object.fromEntries(Object.entries(o.hearts ?? {}).filter((e): e is [string, number] => isTheirs(e[0]) && typeof e[1] === 'number'));
+  return { groups, clips, hearts };
 }
 
 export const cleanKept = (raw: unknown): KeptClip[] =>
