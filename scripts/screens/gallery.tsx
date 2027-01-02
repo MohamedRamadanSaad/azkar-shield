@@ -714,7 +714,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
               { key: 'library', group: 'reading', label: LIBRARY_TEXT[uiLang].title, icon: 'books', color: SECTION_COLORS.library, badge: t.wird.newBadge, selected: tab === 'library', onPress: noop },
               { key: 'talib', group: 'programs' as const, label: t.talib.title, icon: 'book' as const, color: SECTION_COLORS.talib, selected: false, onPress: noop },
               { key: 'academy', group: 'programs' as const, label: t.academy, icon: 'school' as const, color: SECTION_COLORS.academy, selected: false, onPress: noop },
-              { key: 'clips', group: 'programs', label: t.clips.title, icon: 'headphones', color: SECTION_COLORS.clips, selected: false, onPress: noop },
+              { key: 'clips', group: 'programs', label: t.clips.title, icon: 'headphones', color: SECTION_COLORS.clips, badge: page === 'more' ? (uiLang === 'ar' ? '٣' : uiLang === 'ur' ? '۳' : '3') : undefined, selected: false, onPress: noop },
               { key: 'marqoom', group: 'programs' as const, label: t.marqoom.title, icon: 'world' as const, art: <MarqoomIcon size={38} />, soon: t.marqoom.soon, selected: false, onPress: noop },
               { key: 'ask', group: 'programs', label: LIBRARY_TEXT[uiLang].ask, icon: 'bookUpload', color: SECTION_COLORS.library, selected: false, onPress: noop },
               { key: 'calendar', group: 'tools', label: t.tabs.calendar, icon: 'calendar', color: SECTION_COLORS.calendar, selected: tab === 'calendar', onPress: noop },
