@@ -103,6 +103,8 @@ const shownOf = (page, idx, line) => {
   const k = KASHIDA[page]?.[idx];
   if (!k) return null;
   if (line.k !== 'txt' || k.p.length !== line.p.length) fail(`kashida.json does not match page ${page} line ${idx + 1}`);
+  // The font draws a sajda's word whole with the line over it; a tatweel inside loses the line (al-Hajj 18, 2 Jan 2027).
+  if (k.p.some(([, t]) => t.split(/[ \u00A0]/).some((w) => w.includes('\u06E4') && w.includes('\u0640')))) fail(`kashida inside a sajda's word on page ${page} line ${idx + 1}`);
   k.p.forEach(([g, t], j) => (g !== line.p[j][0] || !onlyTatweels(line.p[j][1], t)) && fail(`kashida on page ${page} line ${idx + 1} changes more than tatweels`));
   return k;
 };
