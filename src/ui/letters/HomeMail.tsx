@@ -12,6 +12,7 @@ import { spot } from '../tour/spots';
 import { FONTS } from '../theme';
 import { shapeOf, useClock, type Stop } from '../cycle';
 import { useReducedMotion } from '../useBreath';
+import { useTouched } from '../stage/bus';
 import { useUi } from '../useUi';
 import { useLetters } from './useLetters';
 
@@ -44,6 +45,8 @@ export function HomeMail({ onOpen, at }: { onOpen: () => void; at: RefObject<Hos
   const s = useLetters('later');
   const n = unread(s);
   const still = useReducedMotion();
+  // In the hand of the sheikh of «الإعلان المتحرك» it is open.
+  const { open } = useTouched();
   const clock = useClock(n > 0 && !still, CALL_EVERY_MS);
   // The words under it ask where it is through `at`; the tour finds it by its name.
   const place = useCallback((node: HostInstance | null) => {
@@ -53,7 +56,7 @@ export function HomeMail({ onOpen, at }: { onOpen: () => void; at: RefObject<Hos
   return (
     <Pressable ref={place} collapsable={false} testID="home-mail" accessibilityRole="button" accessibilityLabel={s.w.open(n ? f.num(n) : null)} onPress={onOpen} style={styles.btn} hitSlop={4}>
       <Animated.View testID="home-mail-envelope" style={{ transform: [{ translateY: clock.interpolate(HOP) }, { rotate: clock.interpolate(TURN) }] }}>
-        <ColorTile icon="mail" color={c.ink} size={44} iconSize={22} background={c.card} />
+        <ColorTile icon={open ? 'mailOpen' : 'mail'} color={c.ink} size={44} iconSize={22} background={c.card} />
       </Animated.View>
       {n ? (
         <View testID="home-mail-badge" style={[styles.badge, { borderColor: c.bg }]}>

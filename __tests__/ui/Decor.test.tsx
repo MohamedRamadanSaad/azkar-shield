@@ -6,6 +6,7 @@ import { LANGS } from '../../src/domain/settings';
 import { DECOR_TEXT } from '../../src/i18n/decor';
 import { decor as store } from '../../src/services/decor';
 import { AppShell } from '../../src/ui/AppShell';
+import { MushafScreen } from '../../src/ui/screens/MushafScreen';
 import { placesOn } from '../../src/ui/decor/Bunting';
 import { ALL_SHOWN, renderWithApp } from '../helpers';
 
@@ -71,6 +72,15 @@ it('nothing shows outside its days, where he put it off, or when the site put it
   expect(screen.queryByTestId('decor-strip')).toBeNull();
   await press('tab-hisn');
   await waitFor(() => expect(screen.queryByTestId('moving-words')).toBeNull());
+});
+
+it('the mushaf has no bunting and no notice, whatever the site says: it is for the Quran alone (Mohamed, 2 Jan)', async () => {
+  site({ decor: DECOR, words: WORDS });
+  await act(() => store.refresh(true));
+  await renderWithApp(<MushafScreen page={334} onBack={jest.fn()} onIndex={jest.fn()} />, { settings: { ...ALL_SHOWN } });
+  await waitFor(() => expect(screen.getByTestId('mushaf-screen')).toBeTruthy());
+  await wait(300);
+  expect(screen.queryAllByTestId(/^(decor|moving-words|stage|celebration)/)).toHaveLength(0);
 });
 
 it('whoever put it off in his settings does not see it', async () => {

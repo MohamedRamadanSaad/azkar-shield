@@ -250,7 +250,8 @@ describe('the mail in the app', () => {
     await renderWithApp(<LetterScreen id={100} onBack={jest.fn()} />);
     expect(lettersStore.get().seen).toContain(100);
     expect(screen.getByTestId('letter-para-ayah')).toBeTruthy();
-    await fireEvent(screen.getByTestId('letter-like'), 'longPress');
+    // The four are in sight, each with its name (Mohamed, 2 Jan).
+    w.words.forEach((x, i) => expect(screen.getByTestId(`letter-word-${i}`).props.accessibilityLabel).toBe(x));
     await press('letter-word-1');
     const sent = calls.at(-1)!;
     expect(sent.url).toBe(`${LETTERS_URL}/100/word`);
@@ -258,10 +259,9 @@ describe('the mail in the app', () => {
     // A number made up on the phone: nothing of him.
     expect(String(sent.body?.reader)).toMatch(/^[a-z0-9]{32}$/);
     expect(screen.getByText(w.saidBy('٤'))).toBeTruthy();
-    expect(screen.queryByTestId('letter-words')).toBeNull();
     // Pressed again, it is taken back; without internet it stays as it was, and he is told.
     answer = () => null;
-    await press('letter-like');
+    await press('letter-word-1');
     await waitFor(() => expect(screen.getByTestId('letter-not-sent')).toBeTruthy());
     expect(lettersStore.get().said).toEqual({ 100: 1 });
   });
@@ -302,30 +302,45 @@ describe('the mail in the app', () => {
     expect(grounds[0]).toHaveTextContent('أب');
   });
 
-  it('keeps «أعجبني» beside him while he reads; pressed, it is said and goes, and it comes back if it was not sent (Mohamed, 2 Jan)', async () => {
+  it('keeps the four words in sight while he reads; one pressed, it is said and they go, and they come back if it was not sent (Mohamed, 2 Jan)', async () => {
     await fill();
     const view = await renderWithApp(<LetterScreen id={100} onBack={jest.fn()} />);
     // Nothing floats until the page knows how tall it is.
     expect(screen.queryByTestId('letter-float')).toBeNull();
     const measured = () => fireEvent(screen.getByTestId('letter-scroll'), 'layout', { nativeEvent: { layout: { width: 390, height: 700 } } });
     await measured();
-    expect(screen.getByTestId('letter-float-like').props.accessibilityLabel).toBe(w.words[0]);
+    w.words.forEach((x, i) => expect(screen.getByTestId(`letter-float-${i}`).props.accessibilityLabel).toBe(x));
     answer = () => null;
-    await press('letter-float-like');
+    await press('letter-float-0');
     await waitFor(() => expect(screen.getByTestId('letter-float-not-sent')).toBeTruthy());
     expect(lettersStore.get().said).toEqual({});
-    answer = () => ({ words: [1, 0, 0, 0] });
-    await press('letter-float-like');
-    expect(calls.at(-1)!.body).toMatchObject({ word: 0 });
-    expect(lettersStore.get().said).toEqual({ 100: 0 });
+    answer = () => ({ words: [0, 0, 0, 1] });
+    await press('letter-float-3');
+    expect(calls.at(-1)!.body).toMatchObject({ word: 3 });
+    expect(lettersStore.get().said).toEqual({ 100: 3 });
     await waitFor(() => expect(screen.queryByTestId('letter-float')).toBeNull(), { timeout: 2500 });
     // The words at the end stay, and say what he said.
-    expect(screen.getByTestId('letter-like').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByTestId('letter-word-3').props.accessibilityState).toMatchObject({ selected: true });
     await view.unmount();
     // Opened again, it is not there.
     await renderWithApp(<LetterScreen id={100} onBack={jest.fn()} />);
     await measured();
     expect(screen.queryByTestId('letter-float')).toBeNull();
+  });
+
+  it('brings the article as it is at the site when it is opened: a change of its look is in front of him (Mohamed, 2 Jan)', async () => {
+    await fill();
+    const list = answer;
+    const now = { ...one(100), title: 'عنوان معدّل', body: [{ k: 'h', s: 2, c: 3, a: 1, t: [['كلام معدّل', 1]] }] };
+    answer = (url?: string) => (String(url).endsWith('/open') ? { opens: 9, avg: 40, letter: now } : (list as () => unknown)());
+    await renderWithApp(<LetterScreen id={100} onBack={jest.fn()} />);
+    await waitFor(() => expect(screen.getByText('كلام معدّل')).toBeTruthy());
+    expect(screen.getByTestId('letter-title-arabic')).toHaveTextContent('عنوان معدّل');
+    expect(lettersStore.get().letters[0]).toMatchObject({ id: 100, title: 'عنوان معدّل' });
+    // An answer that is not this article changes nothing but the numbers.
+    answer = () => ({ opens: 10, avg: 41, letter: { ...now, id: 5 } });
+    await act(async () => void (await lettersStore.tell(100)));
+    expect(lettersStore.get().letters[0]).toMatchObject({ id: 100, title: 'عنوان معدّل', opens: 10, avg: 41 });
   });
 
   it('shows a video by its picture, and asks YouTube for nothing more until it is pressed', async () => {
@@ -340,7 +355,7 @@ describe('the mail in the app', () => {
     await press('letter-video-play');
     expect(url).toHaveBeenCalledWith('https://youtu.be/dQw4w9WgXcQ');
     // The words of the mail are said to it too, and there are no comments.
-    expect(screen.getByTestId('letter-like')).toBeTruthy();
+    expect(screen.getByTestId('letter-word-0')).toBeTruthy();
     await press('letter-share');
     expect(screen.queryByTestId('letter-picture-line-arabic')).toBeNull();
     await view.unmount();

@@ -4,6 +4,7 @@
  * what the site sends is checked here before it is kept or drawn.
  */
 import { toHijri } from './hijri';
+import { cleanStage, NO_STAGE, type StageParts } from './stage';
 
 export const DECOR_SHAPES = ['khayamiya', 'lanterns', 'stars'] as const;
 export type DecorShape = (typeof DECOR_SHAPES)[number];
@@ -40,6 +41,7 @@ export interface MovingWords extends Days {
 export interface Notices {
   readonly decor: Decor;
   readonly words: MovingWords;
+  readonly stage: StageParts & Days;
 }
 export const WORD_COLORS = 4;
 export const WORDS_MOST = 200;
@@ -48,6 +50,7 @@ export const WORDS_MOST = 200;
 export const DEFAULT_NOTICES: Notices = {
   decor: { on: true, shape: 'khayamiya', motion: 'breeze', party: 'daily', sky: true, when: 'ramadan', from: null, to: null },
   words: { on: false, text: '', motion: 'pass', color: 0, when: 'always', from: null, to: null },
+  stage: { ...NO_STAGE, when: 'always', from: null, to: null },
 };
 
 const one = <T extends string>(all: readonly T[], x: unknown, usual: T): T => (all.includes(x as T) ? (x as T) : usual);
@@ -57,12 +60,14 @@ const days = (x: Partial<Days>): Days | null => (DECOR_WHENS.includes(x.when as 
 
 /** What came from the site, or null when it is not an answer at all. */
 export function cleanNotices(x: unknown): Notices | null {
-  const n = x as { decor?: unknown; words?: unknown } | null;
+  const n = x as { decor?: unknown; words?: unknown; stage?: unknown } | null;
   if (!n || typeof n !== 'object' || (!n.decor && !n.words)) return null;
   const d = (n.decor ?? {}) as Partial<Decor>;
   const w = (n.words ?? {}) as Partial<MovingWords>;
   const dd = days(d);
   const wd = days(w);
+  const stage = cleanStage(n.stage);
+  const sd = days((n.stage ?? {}) as Partial<Days>);
   const text = typeof w.text === 'string' ? w.text.replace(/\s+/g, ' ').trim().slice(0, WORDS_MOST) : '';
   const off = DEFAULT_NOTICES;
   return {
@@ -81,6 +86,7 @@ export function cleanNotices(x: unknown): Notices | null {
       motion: one(WORD_MOTIONS, w.motion, off.words.motion),
       color: typeof w.color === 'number' && Number.isInteger(w.color) && w.color >= 0 && w.color < WORD_COLORS ? w.color : 0,
     },
+    stage: { ...stage, ...(sd ?? { when: 'always', from: null, to: null }), on: stage.on && !!sd },
   };
 }
 

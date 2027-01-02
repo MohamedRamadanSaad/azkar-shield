@@ -1,7 +1,7 @@
 /**
  * The bunting at the top of the pages (Mohamed, 1 Jan, design ب): two strings that meet over the middle, and between them a
- * lantern. A press on the lantern brings the celebration back. In the mushaf a small string alone, in the room that is
- * already there between its header and the page, so the ayat keep their size and nothing is over them.
+ * lantern. A press on the lantern brings the celebration back. The mushaf has none of it, nor
+ * any notice: it is for the Quran alone (Mohamed, 2 Jan).
  */
 import { memo, useMemo } from 'react';
 import { Animated, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -62,23 +62,10 @@ export const DecorStrip = memo(function DecorStrip({ decor, dark, rtl, busy, lab
   );
 });
 
-/** The string of the mushaf: just over the page's top edge, and no touch is taken. */
-export const MushafString = memo(function MushafString({ decor, dark, width }: { decor: Decor; dark: boolean; width: number }) {
-  const clock = useWind(decor.motion !== 'still');
-  const ropes = useMemo<readonly Rope[]>(() => [0, 1, 2].map((i) => ({ from: [(width * i) / 3 - (i ? 0 : 3), 0], to: [(width * (i + 1)) / 3 + (i === 2 ? 3 : 0), 0], sag: 0.8, w: 12.5, h: 10, k: i * 2 })), [width]);
-  if (!width) return null;
-  return (
-    <View testID="decor-mushaf" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.mushaf}>
-      <Bunting ropes={ropes} shape={decor.shape} motion={decor.motion} clock={clock} width={width} height={13} line={dark ? LINE.dark : LINE.light} cordWidth={0.9} />
-    </View>
-  );
-});
-
 const styles = StyleSheet.create({
   // Over the header under it, where the lantern's end hangs.
   strip: { zIndex: 4, direction: 'ltr' },
   lantern: { position: 'absolute', top: 0, width: 40, height: 48, alignItems: 'center' },
   hang: { transformOrigin: 'top' },
   glow: { position: 'absolute' },
-  mushaf: { position: 'absolute', left: 0, right: 0, top: -2, height: 13, zIndex: 2, direction: 'ltr' },
 });
