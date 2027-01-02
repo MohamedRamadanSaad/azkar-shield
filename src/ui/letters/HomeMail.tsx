@@ -4,12 +4,13 @@
  * 1 Jan). They float over the header's edge and take no height, so nothing of the page moves when they come and go.
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type HostInstance } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View, type HostInstance } from 'react-native';
 import { unread } from '../../services/letters';
 import { ColorTile } from '../components/ColorTile';
 import { physicalLeft } from '../sides';
 import { spot } from '../tour/spots';
 import { FONTS } from '../theme';
+import { shapeOf, useClock, type Stop } from '../cycle';
 import { useReducedMotion } from '../useBreath';
 import { useUi } from '../useUi';
 import { useLetters } from './useLetters';
@@ -23,25 +24,13 @@ export const mailMoved = () => movers.forEach((f) => f());
  * «الظرف لما يكون في مقال يكون بيتحرك»); they used to sway a few times and rest. Under «تقليل الحركة» both stand.
  */
 export const CALL_EVERY_MS = 4000;
-const HOP = [1, 0.35, 0.8, 0] as const;
-export const SHAKE = [-13, 11, -8, 5, 0] as const;
-/** One value from 0 to 1 and back in beats, over and over; the callers turn it into their own motion. */
-function useCall(on: boolean, steps: readonly number[], ms: number, after = 0) {
-  const still = useReducedMotion();
-  const v = useRef(new Animated.Value(0, { useNativeDriver: Platform.OS !== 'web' })).current;
-  useEffect(() => {
-    v.setValue(0);
-    if (!on || still) return undefined;
-    const go = (toValue: number) => Animated.timing(v, { toValue, duration: ms, easing: Easing.inOut(Easing.quad), useNativeDriver: true, isInteraction: false });
-    const rest = CALL_EVERY_MS - after - ms * steps.length;
-    const loop = Animated.loop(Animated.sequence([Animated.delay(600 + after), ...steps.map(go), Animated.delay(rest - 600)]));
-    loop.start();
-    return () => loop.stop();
-    // The steps are constants.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, still, v]);
-  return v;
-}
+const beats = (steps: readonly number[], ms: number, after = 600) =>
+  shapeOf([[0, 0], [after / CALL_EVERY_MS, 0], ...steps.map((to, i): Stop => [(after + ms * (i + 1)) / CALL_EVERY_MS, to]), [1, 0]]);
+const HOP = beats([-5, -1.75, -4, 0], 150);
+/** The words lift a moment after it. */
+const LIFT = beats([-4, -1.4, -3.2, 0], 150, 690);
+const SHAKE = beats([-13, 11, -8, 5, 0], 120);
+const TURN = { inputRange: SHAKE.inputRange, outputRange: SHAKE.outputRange.map((d) => `${d}deg`) };
 const EDGE = 12;
 /** The words rise this far into the icons' tiles: their lower edge, under the drawings. */
 export const INTO = 6;
@@ -54,8 +43,8 @@ export function HomeMail({ onOpen, at }: { onOpen: () => void; at: RefObject<Hos
   const { tokens: c, f } = useUi();
   const s = useLetters('later');
   const n = unread(s);
-  const hop = useCall(n > 0, HOP, 150);
-  const shake = useCall(n > 0, SHAKE, 120);
+  const still = useReducedMotion();
+  const clock = useClock(n > 0 && !still, CALL_EVERY_MS);
   // The words under it ask where it is through `at`; the tour finds it by its name.
   const place = useCallback((node: HostInstance | null) => {
     (at as { current: HostInstance | null }).current = node;
@@ -63,7 +52,7 @@ export function HomeMail({ onOpen, at }: { onOpen: () => void; at: RefObject<Hos
   }, [at]);
   return (
     <Pressable ref={place} collapsable={false} testID="home-mail" accessibilityRole="button" accessibilityLabel={s.w.open(n ? f.num(n) : null)} onPress={onOpen} style={styles.btn} hitSlop={4}>
-      <Animated.View testID="home-mail-envelope" style={{ transform: [{ translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -5] }) }, { rotate: shake.interpolate({ inputRange: [-20, 20], outputRange: ['-20deg', '20deg'] }) }] }}>
+      <Animated.View testID="home-mail-envelope" style={{ transform: [{ translateY: clock.interpolate(HOP) }, { rotate: clock.interpolate(TURN) }] }}>
         <ColorTile icon="mail" color={c.ink} size={44} iconSize={22} background={c.card} />
       </Animated.View>
       {n ? (
@@ -106,7 +95,8 @@ function Words({ onOpen, at }: { onOpen: () => void; at: RefObject<HostInstance 
   // Where the icon stands on the screen, and how far its lower edge is above this row.
   const [icon, setIcon] = useState<{ left: number; right: number; gap: number } | null>(null);
   const row = useRef<HostInstance>(null);
-  const sway = useCall(true, HOP, 150, 90);
+  const still = useReducedMotion();
+  const clock = useClock(!still, CALL_EVERY_MS);
   // Where the icon stands: asked again when the row's own width or words change.
   const look = () =>
     at.current?.measureInWindow?.((x: number, y: number, w0: number, h: number) => {
@@ -133,7 +123,7 @@ function Words({ onOpen, at }: { onOpen: () => void; at: RefObject<HostInstance 
   return (
     <View ref={row} collapsable={false} testID="home-mail-row" style={floats ? styles.row : styles.ownRow} onLayout={look}>
       <Animated.View
-        style={[styles.bubble, { top }, physicalLeft(rtl, wide ? left : EDGE), { maxWidth: width - 2 * EDGE, opacity: wide && icon !== null ? 1 : 0, transform: [{ translateY: sway.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) }] }]}
+        style={[styles.bubble, { top }, physicalLeft(rtl, wide ? left : EDGE), { maxWidth: width - 2 * EDGE, opacity: wide && icon !== null ? 1 : 0, transform: [{ translateY: clock.interpolate(LIFT) }] }]}
         onLayout={(e) => setWide(e.nativeEvent.layout.width)}
       >
         <View style={[styles.caret, physicalLeft(rtl, caret), { backgroundColor: c.accent }]} />

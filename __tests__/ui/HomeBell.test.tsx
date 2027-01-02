@@ -43,9 +43,9 @@ describe('HomeBell', () => {
     const timing = jest.spyOn(Animated, 'timing');
     await renderWithApp(<Bell warnings={two()} />);
     await act(async () => undefined);
-    const fades = timing.mock.calls.filter(([, cfg]) => (cfg as Animated.TimingAnimationConfig).toValue === 0.35);
+    // Down and up again in one piece, which the phone repeats by itself (cycle.ts).
+    const fades = timing.mock.calls.filter(([, cfg]) => (cfg as Animated.TimingAnimationConfig).duration === BADGE_FADE_MS);
     expect(fades.length).toBeGreaterThan(0);
-    expect((fades[0][1] as Animated.TimingAnimationConfig).duration).toBe(BADGE_FADE_MS / 2);
     expect(BADGE_FADE_MS).toBeGreaterThanOrEqual(2500);
     expect((fades[0][1] as Animated.TimingAnimationConfig).useNativeDriver).toBe(true);
   });
@@ -100,6 +100,6 @@ describe('HomeBell', () => {
     await renderWithApp(<Bell warnings={two()} />);
     await act(async () => undefined);
     expect(iterations).toContain(SWING_TIMES);
-    expect(iterations).toContain(undefined);
+    expect(iterations).toContain(-1);
   });
 });

@@ -3,12 +3,13 @@
  * and a shape that turns slowly behind it, like the video he sent. Every tile stands still when the
  * phone asks for reduced motion, in the state the motion ends on (the sun up, the ring filled).
  */
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { FONTS, type Tokens } from '../theme';
 import { atEnd, physicalLeft, physicalRight } from '../sides';
 import { useResting } from '../calm';
+import { shapeOf, type Moving } from '../cycle';
 import { useUi } from '../useUi';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -19,8 +20,10 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
  */
 export const LOOPS = typeof process === 'undefined' || !process.env.JEST_WORKER_ID;
 
+const ONCE = { inputRange: [0, 1], outputRange: [0, 1] };
+const YOYO = shapeOf([[0, 0], [0.5, 1], [1, 0]], Easing.inOut(Easing.sin));
 /** 0 → 1 over `ms`, again and again (`yoyo`: back to 0 too). Held at 1 when still. */
-export function useLoop(ms: number, stillAsked: boolean, { yoyo = false, native = true, delay = 0 } = {}): Animated.Value {
+export function useLoop(ms: number, stillAsked: boolean, { yoyo = false, native = true, delay = 0 } = {}): Moving {
   const resting = useResting();
   // One that runs on the app's own thread gives way to what fills the screen (calm.ts).
   const still = stillAsked || !LOOPS || (!native && resting);
@@ -31,20 +34,13 @@ export function useLoop(ms: number, stillAsked: boolean, { yoyo = false, native 
       return undefined;
     }
     v.setValue(0);
-    const ease = Easing.inOut(Easing.sin);
-    const loop = yoyo
-      ? Animated.loop(
-          Animated.sequence([
-            Animated.timing(v, { toValue: 1, duration: ms / 2, easing: ease, useNativeDriver: native }),
-            Animated.timing(v, { toValue: 0, duration: ms / 2, easing: ease, useNativeDriver: native }),
-          ]),
-        )
-      : Animated.loop(Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: native }));
+    // One piece either way: the way back is read from the clock (cycle.ts).
+    const loop = Animated.loop(Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: native }));
     const run = delay ? Animated.sequence([Animated.delay(delay), loop]) : loop;
     run.start();
     return () => run.stop();
   }, [still]); // eslint-disable-line react-hooks/exhaustive-deps
-  return v;
+  return useMemo(() => v.interpolate(yoyo && !still ? YOYO : ONCE), [still, v, yoyo]);
 }
 
 /** 0 → 1 once, when the tile appears. At 1 straight away when still. */

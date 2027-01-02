@@ -29,6 +29,7 @@ import { FONTS } from '../theme';
 import { Chevron } from './Chevron';
 import { ColorTile } from './ColorTile';
 import { useCountdown } from './LiveCountdown';
+import { shapeOf, useClock } from '../cycle';
 import { useReducedMotion } from '../useBreath';
 
 /** The bell's red, light and dark alike (white on it reads at 4.6:1). */
@@ -40,6 +41,10 @@ export const SWING_TIMES = 2;
 /** The pause between those swings. */
 const SWING_GAP_MS = 500;
 const SWING_MS = 700;
+const FADE = shapeOf([[0, 1], [0.5, 0.35], [1, 1]], Easing.inOut(Easing.sin));
+const PART = SWING_MS / (SWING_MS + SWING_GAP_MS);
+const { inputRange, outputRange } = shapeOf([[0, 0], [0.25 * PART, 12], [0.55 * PART, -9.6], [0.8 * PART, 4.8], [PART, 0], [1, 0]]);
+const SWING = { inputRange, outputRange: outputRange.map((d) => `${d}deg`) };
 
 /** How long nothing is pressed on home before the hadiths of «طالب العلم» are read. */
 export const TALIB_LOAD_MS = 4000;
@@ -113,10 +118,11 @@ export function Bell({ warnings }: { readonly warnings: readonly Warning[] }) {
   const { width: screenW } = useWindowDimensions();
   const still = useReducedMotion();
   const [active, setActive] = useState(AppState.currentState !== 'background');
-  const fade = useRef(new Animated.Value(1)).current;
-  const swing = useRef(new Animated.Value(0)).current;
   const count = warnings.length;
   const moving = count > 0 && !still && active;
+  const fade = useClock(moving, BADGE_FADE_MS).interpolate(FADE);
+  // A new warning swings it again.
+  const rotate = useClock(moving, SWING_MS + SWING_GAP_MS, SWING_TIMES, count).interpolate(SWING);
 
   useEffect(() => {
     const sub = AppState.addEventListener?.('change', (s) => setActive(s === 'active'));
@@ -124,38 +130,10 @@ export function Bell({ warnings }: { readonly warnings: readonly Warning[] }) {
   }, []);
 
   useEffect(() => {
-    if (!moving) {
-      fade.setValue(1);
-      swing.setValue(0);
-      return;
-    }
-    const half = (toValue: number) => Animated.timing(fade, { toValue, duration: BADGE_FADE_MS / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true });
-    const fading = Animated.loop(Animated.sequence([half(0.35), half(1)]));
-    const step = (toValue: number, duration: number) => Animated.timing(swing, { toValue, duration, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
-    const swinging = Animated.loop(
-      Animated.sequence([
-        step(1, SWING_MS * 0.25),
-        step(-0.8, SWING_MS * 0.3),
-        step(0.4, SWING_MS * 0.25),
-        step(0, SWING_MS * 0.2),
-        Animated.delay(SWING_GAP_MS),
-      ]),
-      { iterations: SWING_TIMES },
-    );
-    fading.start();
-    swinging.start();
-    return () => {
-      fading.stop();
-      swinging.stop();
-    };
-  }, [moving, count, fade, swing]);
-
-  useEffect(() => {
     if (count === 0) setOpen(false);
   }, [count]);
 
   if (count === 0) return null;
-  const rotate = swing.interpolate({ inputRange: [-1, 1], outputRange: ['-12deg', '12deg'] });
   const label = t.topBar.alertsA11y(f.num(count));
   const panelW = Math.min(300, screenW - 24);
   // Under the bell, kept on the screen.

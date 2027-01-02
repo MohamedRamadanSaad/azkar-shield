@@ -25,8 +25,6 @@ interface Native {
 
 const native = requireOptionalNativeModule<Native>('TasmeeMic');
 
-export const micAvailable = !!native;
-
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 const LOOKUP = (() => {
   const t = new Uint8Array(128);
@@ -57,8 +55,6 @@ export function pcmFromBase64(b64: string): Float32Array {
   }
   return out;
 }
-
-export const micGranted = () => native?.granted() ?? false;
 
 /** Starts the microphone; `onChunk` gets each 100 ms of samples and its level in dBFS. False when it cannot start. */
 export function startMic(onChunk: (samples: Float32Array, rate: number, db: number) => void, onError: (message: string) => void): (() => void) | null {

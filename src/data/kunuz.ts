@@ -24,8 +24,6 @@ export interface KunuzSection {
   readonly sites: readonly KunuzSite[];
 }
 
-export const KUNUZ_SOURCE_URL = 'https://www.sultan.org/a/';
-
 export const KUNUZ: readonly KunuzSection[] = [
   {
     id: 'tilawa',

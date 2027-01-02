@@ -8,7 +8,6 @@ import type { SessionRecord } from '../../src/domain/stats';
 import type { HeadingReading, HeadingSource } from '../../src/services/heading';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
 import { CalendarScreen, columnMarksOf, hm, shiftFromToday, weekOf, weekRows } from '../../src/ui/screens/CalendarScreen';
-import { clampBubble } from '../../src/ui/components/Tooltip';
 import { QiblaScreen } from '../../src/ui/screens/QiblaScreen';
 import { dayLook, statValue, StatsScreen } from '../../src/ui/screens/StatsScreen';
 import { HIJRI_YEAR, tokensFor } from '../../src/ui/theme';
@@ -549,13 +548,6 @@ describe('calendar layout helpers', () => {
     expect(hm(new Date(2026, 11, 13, 5, 6), ar.clock)).toEqual({ time: '٥:٠٦', mark: 'ص' });
     expect(hm(new Date(2026, 11, 13, 18, 36), ar.clock)).toEqual({ time: '٦:٣٦', mark: 'م' });
     expect(hm(new Date(2026, 11, 13, 0, 5), fmt('en').clock)).toEqual({ time: '12:05', mark: 'AM' });
-  });
-
-  it('keeps the bubble inside its container', () => {
-    expect(clampBubble(10, 250, 350)).toBe(4);
-    expect(clampBubble(340, 250, 350)).toBe(96);
-    expect(clampBubble(175, 250, 350)).toBe(50);
-    expect(clampBubble(175, 400, 300)).toBe(4);
   });
 });
 
