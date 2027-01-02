@@ -26,3 +26,32 @@ it.each([true, false])('puts the pill in the middle of the chosen tab, whatever 
   const move = style.transform[0].translateX;
   expect(typeof move === 'number' ? move : move.__getValue()).toBe((rtl ? -1 : 1) * (80 + (140 - 56) / 2));
 });
+
+it('the side menu of «المكتبة الصوتية» is at its top; an item and «علاماتي» go back a step, and the page’s name is its library’s (Mohamed, 2 Jan 2027)', async () => {
+  const index: Record<string, unknown> = {
+    ar: [{ id: 'f', n: 1, tags: [] }],
+    'ar/f': [{ id: 9, t: 'شرح الأصول', a: 'الشيخ', g: [], n: 2, s: 0 }],
+    'ar/p/9': { d: '', p: [['الأول', 5, 'a.mp3'], ['الثاني', 5, 'b.mp3']] },
+  };
+  const real = globalThis.fetch;
+  globalThis.fetch = jest.fn(async (url: string) => {
+    const path = String(url).split('/muslim-shield/audio/')[1]?.replace('.json', '');
+    if (!path) throw new Error('offline');
+    return { ok: true, json: async () => index[path] };
+  }) as never;
+  const press = async (id: string) => act(async () => void fireEvent.press(await screen.findByTestId(id)));
+  await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, { now: at(16, 0) });
+  await press('tab-clips');
+  expect(screen.getByText('المكتبة القرآنية')).toBeTruthy();
+  await press('audio-menu');
+  await press('audio-lib-f');
+  await press('audio-tag-f-all');
+  expect(screen.getByText('المكتبة الفقهية')).toBeTruthy();
+  expect(screen.queryByTestId('top-back')).toBeNull();
+  await press('clip-open-ih9');
+  expect(await screen.findByTestId('clip-ih9x2')).toBeTruthy();
+  await press('top-back');
+  expect(await screen.findByTestId('clip-open-ih9')).toBeTruthy();
+  expect(screen.getByText('المكتبة الفقهية')).toBeTruthy();
+  globalThis.fetch = real;
+});

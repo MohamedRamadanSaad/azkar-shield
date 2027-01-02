@@ -4,6 +4,7 @@ import { alertSound } from '../../data/alertSounds';
 import { clipSound, offered, usesOf, type Clip, type ClipShelf } from '../../domain/clips';
 import { clipLikes } from '../../services/clipLikes';
 import { clipFile, dropClip, newClips, savedClips } from '../../services/clips';
+import { isTheirs } from '../../domain/audioLib';
 import type { Settings } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 
@@ -44,7 +45,7 @@ export function useClips(ask: boolean) {
       clipLikes.listed();
       setState('fresh');
       // One the owner took away leaves the phone too, unless an alarm uses it.
-      const gone = (s: Settings) => (fresh.clips.length ? s.clips.filter((k) => !fresh.clips.some((c) => c.id === k.id) && !inUse(k, s)) : []);
+      const gone = (s: Settings) => (fresh.clips.length ? s.clips.filter((k) => !isTheirs(k.id) && !fresh.clips.some((c) => c.id === k.id) && !inUse(k, s)) : []);
       gone(now.current).forEach(dropClip);
       updateSettings((s) => (gone(s).length ? { ...s, clips: s.clips.filter((k) => !gone(s).includes(k)) } : s));
     } catch {
@@ -88,5 +89,5 @@ export function useClips(ask: boolean) {
     },
     [updateSettings],
   );
-  return { clips: offered(shelf?.clips ?? null, settings), groups: shelf?.groups ?? [], state, refresh, get, drop, getting, got, failed };
+  return { clips: offered(shelf?.clips ?? null, settings), groups: shelf?.groups ?? [], hearts: shelf?.hearts ?? {}, state, refresh, get, drop, getting, got, failed };
 }

@@ -3,6 +3,8 @@
  * page it goes back to, whether it draws its own header, and how a notification target or a
  * deep link maps to a page. AppShell holds the state; everything here is testable on its own.
  */
+import { CLIPS_HOME, type ClipsAt } from '../domain/audioLib';
+import { AUDIO_LIB_TEXT } from '../i18n/audioLib';
 import type { Portion } from '../domain/wird';
 import type { PrayerId, SessionKind, Settings } from '../domain/types';
 import type { Strings } from '../i18n/strings';
@@ -62,7 +64,7 @@ export type Route =
   | { name: 'libraryRead'; id: number; at: number; block?: number; y?: number; n?: number; back: Route }
   | { name: 'academy'; view: AcademyView; back: Route }
   | { name: 'about' }
-  | { name: 'clips'; show?: number }
+  | { name: 'clips'; show?: number; at?: ClipsAt }
   /** «بريد درع المسلم»: its cards, everything before, and an article. */
   | { name: 'letters' }
   | { name: 'lettersAll' }
@@ -123,6 +125,9 @@ export function parentOf(route: Route, bookOf: (page: number) => number): Route 
       return { name: 'letters' };
     case 'hisnChapter':
       return { name: 'hisn' };
+    case 'clips':
+      // An item of many parts to its list; «علاماتي» to the first library.
+      return route.at?.item ? { name: 'clips', at: { lib: route.at.lib, ...(route.at.tag ? { tag: route.at.tag } : {}) } } : route.at?.lib === 'marks' ? { name: 'clips', at: CLIPS_HOME } : undefined;
     case 'riyadhChapter':
       return { name: 'riyadhBook', book: bookOf(route.page) };
     case 'riyadhBook':
@@ -241,7 +246,7 @@ export function titleOf(route: Route, t: Strings, settings: Settings): string {
     case 'about':
       return t.about.title;
     case 'clips':
-      return t.clips.title;
+      return AUDIO_LIB_TEXT[settings.language].libs[(route.at ?? CLIPS_HOME).lib];
     case 'letters':
     case 'lettersAll':
     case 'letter':
