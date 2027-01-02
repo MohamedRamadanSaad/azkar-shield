@@ -9,9 +9,9 @@
  *    slide down and the sections filter as one types.
  * Tapping outside, or Android back, closes it.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, BackHandler, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
-import { runThen } from '../motion';
+import { reducedMotion, runThen } from '../motion';
 import { scroller } from '../tour/reveal';
 import { spot } from '../tour/spots';
 import { atEnd } from '../sides';
@@ -67,7 +67,7 @@ export const PACE = 2.5;
 const EASE = Easing.bezier(0.2, 0.8, 0.2, 1);
 /** The whole wave, to the end of its last tile. */
 export const WAVE_MS = 340 * PACE;
-const IN_PLACE = { transform: [{ translateY: 0 }, { scale: 1 }] };
+const IN_PLACE = { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] };
 
 const SECTION_ORDER: readonly MoreGroup[] = ['reading', 'programs', 'tools', 'app'];
 
@@ -90,9 +90,13 @@ export function moreSections(items: readonly MoreItem[]): { key: MoreGroup; item
 /** The phone is given this long to say whether motion is reduced; then the menu opens with its motion. */
 export const KNOWN_MS = 120;
 
-/** The system's reduced motion, or null until it is known (the wave waits for it, so it never starts then stops). */
+/**
+ * The system's reduced motion, or null until it is known (the wave waits for it, so it never starts then stops). The app has
+ * asked since it opened (motion.ts), so as a rule it is known at once: asked only here, a phone busy with other work answered
+ * late, and the menu stood open and empty until it did (Mohamed, 2 Jan: «ساعات المنيو بتكون فاضية»).
+ */
 function useStillOrUnknown(): boolean | null {
-  const [still, setStill] = useState<boolean | null>(null);
+  const [still, setStill] = useState<boolean | null>(reducedMotion);
   useEffect(() => {
     let alive = true;
     (AccessibilityInfo.isReduceMotionEnabled?.() ?? Promise.resolve(false)).then((r) => alive && setStill(r)).catch(() => alive && setStill(false));
@@ -119,8 +123,9 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
   const more = seen.content - seen.view - seen.y > 7;
   const known = useStillOrUnknown();
   const still = known === true;
-  // The phone never said the wave ended (it can be lost, motion.ts): everything is put in its place, in plain styles.
-  const [lost, setLost] = useState(false);
+  // The wave is over, or its time has passed and the phone never said so (motion.ts), or it was cut short: everything stands in
+  // its place in plain styles, so nothing can stay unseen.
+  const [settled, setSettled] = useState(false);
   const [searching, setSearching] = useState(initialQuery !== undefined);
   const [query, setQuery] = useState(initialQuery ?? '');
 
@@ -152,6 +157,7 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
   // One progress value per moving part, made once: filtering never restarts the wave.
   const backdrop = useRef(new Animated.Value(0)).current;
   const panel = useRef(new Animated.Value(0)).current;
+  const secs = useRef(new Map<string, Animated.Value>()).current;
   const tiles = useRef(new Map<string, Animated.Value>()).current;
   const valueOf = (m: Map<string, Animated.Value>, k: string) => {
     let v = m.get(k);
@@ -162,12 +168,14 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
     return v;
   };
   sections.forEach((s) => {
+    valueOf(secs, s.key);
     s.items.forEach((it) => valueOf(tiles, it.key));
   });
 
-  useEffect(() => {
+  // Begun with the menu's own drawing, not after it.
+  useLayoutEffect(() => {
     if (known === null) return;
-    const all = [backdrop, panel, ...tiles.values()];
+    const all = [backdrop, panel, ...secs.values(), ...tiles.values()];
     if (still) {
       all.forEach((v) => v.setValue(1));
       return;
@@ -178,14 +186,17 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
     const anim = Animated.parallel([
       run(backdrop, 160, 0, Easing.linear),
       run(panel, 280, 0),
+      ...sections.map((s, n) => run(secs.get(s.key)!, 160, 60 + n * 30, Easing.linear)),
       ...sections.flatMap((s) => s.items.map((it) => run(tiles.get(it.key)!, 190, 50 + Math.min(i++ * 14, 150)))),
     ]);
-    const leave = runThen(anim, WAVE_MS, (late) => {
-      if (!late) return;
+    let here = true;
+    const leave = runThen(anim, WAVE_MS, () => {
+      if (!here) return;
       all.forEach((v) => v.setValue(1));
-      setLost(true);
+      setSettled(true);
     });
     return () => {
+      here = false;
       leave();
       anim.stop();
     };
@@ -210,24 +221,25 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
 
   // Under reduced motion nothing is tied to the moving values: plain, still styles.
   // The panel itself is there from the first moment, and only its place moves: «أحيانًا لما بضغط على المزيد المنيو مش
-  // بتطلع» (Mohamed, 1 Jan). So are its tiles and their titles since 2 Jan («ساعات المنيو بتكون فاضية»: their fading in had not
-  // begun on a busy phone): they grow into their places and are never transparent. Nothing on the way can leave it open and unseen.
-  const panelStyle = still ? null : lost ? IN_PLACE : {
+  // بتطلع» (Mohamed, 1 Jan). Its tiles and titles come in one after another out of nothing: shown small from the start instead
+  // (build 374), the wave was spoiled («الانيميشن بتاع المزيد باظ… كان الأول ممتاز», 2 Jan).
+  const panelStyle = still ? null : settled ? IN_PLACE : {
     transform: [
       { translateY: panel.interpolate({ inputRange: [0, 0.75, 1], outputRange: [28, -3, 0] }) },
       { scale: panel.interpolate({ inputRange: [0, 0.75, 1], outputRange: [0.96, 1.005, 1] }) },
     ],
   };
-  const tileStyle = (v: Animated.Value | undefined) => (still || !v ? null : lost ? IN_PLACE : {
+  const tileStyle = (v: Animated.Value | undefined) => (still || !v ? null : settled ? IN_PLACE : {
+    opacity: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0, 1, 1] }),
     transform: [
-      { translateY: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [12, -2, 0] }) },
-      { scale: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.72, 1.04, 1] }) },
+      { translateY: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [10, -2, 0] }) },
+      { scale: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.7, 1.04, 1] }) },
     ],
   });
 
   return (
     <View style={StyleSheet.absoluteFill} testID="more-sheet-layer" onLayout={(e) => setRoom(e.nativeEvent.layout.height)}>
-      <Animated.View style={[StyleSheet.absoluteFill, still ? null : { opacity: lost ? 1 : backdrop }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, still ? null : { opacity: settled ? 1 : backdrop }]}>
         <Pressable testID="more-backdrop" accessibilityRole="button" accessibilityLabel={labels.close} onPress={onClose} style={[StyleSheet.absoluteFill, styles.backdrop]} />
       </Animated.View>
       <Animated.View
@@ -268,13 +280,13 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
         >
         {shown.map((s, n) => (
           <View key={s.key} testID={`more-section-${s.key}`}>
-            <Text
+            <Animated.Text
               maxFontSizeMultiplier={1.3}
               accessibilityRole="header"
-              style={[styles.section, tight && styles.sectionTight, n === 0 && underButton && styles.sectionBesideButton, { color: c.muted }]}
+              style={[styles.section, tight && styles.sectionTight, n === 0 && underButton && styles.sectionBesideButton, { color: c.muted }, still ? null : { opacity: settled ? 1 : (secs.get(s.key) ?? 1) }]}
             >
               {labels.sections[s.key]}
-            </Text>
+            </Animated.Text>
             <View style={styles.grid}>
               {s.items.map((it) => (
                 <Animated.View key={it.key} testID={`more-tile-${it.key}`} style={[{ width: cols === 4 ? '25%' : '33.333%' }, tileStyle(tiles.get(it.key))]}>

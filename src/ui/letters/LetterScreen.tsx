@@ -3,7 +3,7 @@
  * with a tap, the others with a long press, as in مرقوم) and sharing it, whole in a message or as a picture.
  */
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Platform, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View, type HostInstance } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Platform, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View, type HostInstance } from 'react-native';
 import { getContentUriAsync } from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
@@ -16,6 +16,9 @@ import { strings } from '../../i18n/strings';
 import { lettersStore } from '../../services/letters';
 import { useBackStep } from '../backSteps';
 import { BottomSheet } from '../components/BottomSheet';
+import { runThen } from '../motion';
+import { physicalRight } from '../sides';
+import { useReducedMotion } from '../useBreath';
 import { Icon, type IconName } from '../components/Icon';
 import { FONTS, MIN_TOUCH, RADIUS, type Tokens } from '../theme';
 import { useUi } from '../useUi';
@@ -141,8 +144,77 @@ export function LetterScreen({ id, onBack }: { id: number; onBack: () => void })
         </View>
         {tools}
       </View>
+      {tall.room ? <FloatingLike key={id} letter={letter} y={y} far={far} /> : null}
       {sharing ? <ShareLetter letter={letter} onClose={() => setSharing(false)} /> : null}
     </View>
+  );
+}
+
+/** The words said to it at the end of the article are in sight from here on, in points before its very end. */
+const END_IN_SIGHT = 110;
+const GO_MS = 620;
+/**
+ * «أعجبني» beside him all the way through the article, at its right edge (Mohamed, 2 Jan: «يكون ظاهر على اليمين… ويختفي لو الشخص
+ * عمل لايك»). Pressed, the heart fills, rises and goes. It slides out of the page when the reactions at the end come into
+ * sight, and is not there at all for an article he has already said a word to.
+ */
+function FloatingLike({ letter, y, far }: { letter: Letter; y: Animated.Value; far: number }) {
+  const { tokens: c, rtl } = useUi();
+  const { w, said } = useLetters('no');
+  const still = useReducedMotion();
+  const on = said[letter.id] !== undefined;
+  const [gone, setGone] = useState(on);
+  const [failed, setFailed] = useState(false);
+  const p = useRef(new Animated.Value(0, { useNativeDriver: Platform.OS !== 'web' })).current;
+  useEffect(() => {
+    if (!on) {
+      // Not sent, or taken back at the end of the article: it is there again.
+      p.setValue(0);
+      setGone(false);
+      return undefined;
+    }
+    if (still) {
+      setGone(true);
+      return undefined;
+    }
+    return runThen(Animated.timing(p, { toValue: 1, duration: GO_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }), GO_MS, () => setGone(true));
+  }, [on, p, still]);
+  useEffect(() => {
+    if (!failed) return undefined;
+    const t = setTimeout(() => setFailed(false), 5000);
+    return () => clearTimeout(t);
+  }, [failed]);
+  if (gone && !failed) return null;
+  return (
+    <Animated.View
+      testID="letter-float"
+      pointerEvents="box-none"
+      style={[styles.float, physicalRight(rtl, 8), { transform: [{ translateX: y.interpolate({ inputRange: [far - END_IN_SIGHT - 60, far - END_IN_SIGHT], outputRange: [0, 90], extrapolate: 'clamp' }) }] }]}
+    >
+      <Animated.View
+        pointerEvents={on ? 'none' : 'auto'}
+        style={{
+          opacity: p.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] }),
+          transform: [{ translateY: p.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 0, -52] }) }, { scale: p.interpolate({ inputRange: [0, 0.2, 0.4, 1], outputRange: [1, 1.3, 1.15, 0.7] }) }],
+        }}
+      >
+        <Pressable
+          testID="letter-float-like"
+          accessibilityRole="button"
+          accessibilityLabel={w.words[0]}
+          accessibilityState={{ selected: on }}
+          hitSlop={6}
+          onPress={() => {
+            setFailed(false);
+            void lettersStore.say(letter.id, 0).then((sent) => setFailed(!sent));
+          }}
+          style={[styles.floatBtn, { backgroundColor: on ? '#FBF0D6' : c.card, borderColor: on ? '#E0A52E' : c.line }]}
+        >
+          <Icon name="heart" size={23} color={on ? '#A8741A' : c.accent} fill={on ? '#E0A52E' : 'none'} />
+        </Pressable>
+      </Animated.View>
+      {failed ? <Text testID="letter-float-not-sent" accessibilityLiveRegion="polite" style={[styles.floatSaid, physicalRight(rtl, 54), { backgroundColor: c.ink, color: c.card }]}>{w.notSent}</Text> : null}
+    </Animated.View>
   );
 }
 
@@ -291,6 +363,9 @@ const styles = StyleSheet.create({
   centred: { textAlign: 'center' },
   under: { textDecorationLine: 'underline' },
   mark: { backgroundColor: '#FFE9A8', color: '#3A2C05' },
+  float: { position: 'absolute', bottom: 18 },
+  floatBtn: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center', shadowColor: '#10241C', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 5 },
+  floatSaid: { position: 'absolute', bottom: 2, width: 220, borderRadius: 14, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 8, fontFamily: FONTS.medium, fontSize: 13.5, lineHeight: 22, textAlign: 'center' },
   react: { paddingHorizontal: 18, paddingTop: 26, gap: 10 },
   said: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 23 },
   words: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, borderRadius: 22, padding: 8 },

@@ -7,6 +7,7 @@ import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
 import { KNOWN_MS, MoreSheet, PACE, WAVE_MS, columnsFor, foldForSearch, listRoom, moreSections, type MoreItem, type MoreGroup } from '../../src/ui/components/MoreSheet';
 import { clipNews } from '../../src/services/clipNews';
 import { AppShell, MORE_AGAIN_MS } from '../../src/ui/AppShell';
+import * as motion from '../../src/ui/motion';
 import { LATE_MS } from '../../src/ui/motion';
 import { tokensFor } from '../../src/ui/theme';
 import { ar } from '../../src/i18n/strings.ar';
@@ -183,22 +184,47 @@ describe('«المزيد» motion', () => {
     try {
       // The phone never says whether motion is reduced, and the motion it is given never runs nor ends.
       jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise(() => undefined));
+      jest.spyOn(motion, 'reducedMotion').mockReturnValue(null);
       const start = jest.fn();
       jest.spyOn(Animated, 'parallel').mockReturnValue({ start, stop: jest.fn(), reset: jest.fn() } as never);
       await render(sheet());
-      // Neither the panel nor anything in it fades in: it cannot be open and unseen, or open and empty (2 Jan).
+      // The panel has no fading of its own: it cannot be open and unseen. Its tiles come in out of nothing, one after another.
       expect(styleOf('more-sheet').opacity).toBeUndefined();
-      for (const t of screen.getAllByTestId(/^more-tile-/)) expect(StyleSheet.flatten(t.props.style).opacity).toBeUndefined();
+      for (const t of screen.getAllByTestId(/^more-tile-/)) expect(StyleSheet.flatten(t.props.style).opacity).toBe(0);
       expect(start).not.toHaveBeenCalled();
       await act(async () => void jest.advanceTimersByTime(KNOWN_MS + 5));
       expect(start).toHaveBeenCalledTimes(1);
       // Its end never comes: the clock puts everything in its place.
       await act(async () => void jest.advanceTimersByTime(WAVE_MS + LATE_MS + 5));
-      expect(styleOf('more-sheet')).toMatchObject({ transform: [{ translateY: 0 }, { scale: 1 }] });
-      for (const t of screen.getAllByTestId(/^more-tile-/)) expect(StyleSheet.flatten(t.props.style)).toMatchObject({ transform: [{ translateY: 0 }, { scale: 1 }] });
+      expect(styleOf('more-sheet')).toMatchObject({ opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] });
+      for (const t of screen.getAllByTestId(/^more-tile-/)) expect(StyleSheet.flatten(t.props.style)).toMatchObject({ opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] });
       expect(shownKeys()).toHaveLength(NINE.length);
     } finally {
       jest.useRealTimers();
+    }
+  });
+
+  it('begins its wave with its own drawing when the phone has already said how it wants motion (Mohamed, 2 Jan: it stood empty)', async () => {
+    jest.spyOn(motion, 'reducedMotion').mockReturnValue(false);
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise(() => undefined));
+    const start = jest.fn();
+    jest.spyOn(Animated, 'parallel').mockReturnValue({ start, stop: jest.fn(), reset: jest.fn() } as never);
+    await render(sheet());
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it('is never left empty: a wave cut short, or one that ended, leaves each tile and title in its place (Mohamed, 2 Jan)', async () => {
+    for (const finished of [false, true]) {
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      let end: ((x: { finished: boolean }) => void) | undefined;
+      jest.spyOn(Animated, 'parallel').mockReturnValue({ start: (f: typeof end) => { end = f; }, stop: jest.fn(), reset: jest.fn() } as never);
+      const { unmount } = await render(sheet());
+      await act(async () => undefined);
+      await act(async () => end!({ finished }));
+      for (const t of screen.getAllByTestId(/^more-tile-/)) expect(StyleSheet.flatten(t.props.style)).toMatchObject({ opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] });
+      for (const title of ['القراءة', 'الأدوات', 'التطبيق']) expect(StyleSheet.flatten(screen.getByText(title).props.style).opacity).toBe(1);
+      await unmount();
+      jest.restoreAllMocks();
     }
   });
 
