@@ -86,7 +86,8 @@ async function ask(url: string, init: RequestInit = {}): Promise<unknown> {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), TIMEOUT);
   try {
-    const res = await fetch(url, { ...init, signal: stop.signal });
+    // What the phone kept of an earlier answer is not news.
+    const res = await fetch(url, { cache: 'no-store', ...init, signal: stop.signal });
     if (!res.ok) throw new Error('letters');
     return await res.json();
   } finally {

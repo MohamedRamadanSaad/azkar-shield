@@ -1,25 +1,14 @@
-/**
- * «جولة في التطبيق» and «اكتشف درع المسلم» (Mohamed, 1 Jan: designs أ and ج together): a walk over the real screen, one lit
- * place after another, shown once; and a list of what the app holds, opened from the icon under the place's name on home,
- * where each thing is ticked once it has been opened from there.
- */
+/** «جولة في التطبيق» (Mohamed, 1 Jan, design أ): a walk over the real screen, one lit place after another, shown once. */
 /**
  * The stops of the walk (Mohamed, 1 Jan: «تمشي على كل الفيتشرز وكمان تفتح المزيد»): home from its top down, then the tabs; at
  * the last of them «المزيد» opens, and each of its pages has its stop (TOUR_TEXT.tiles), in the menu's own order.
  */
-export const HOME_TOUR = ['mail', 'discover', 'cards', 'times', 'teach', 'nawawi', 'azkar', 'quran', 'misbaha', 'hisn', 'more'] as const;
+export const HOME_TOUR = ['mail', 'cards', 'times', 'teach', 'nawawi', 'azkar', 'quran', 'misbaha', 'hisn', 'more'] as const;
 export type TourStop = (typeof HOME_TOUR)[number] | 'lamp';
 
-export const DISCOVERIES = ['mail', 'focus', 'tasmee', 'library', 'talib', 'academy', 'clips', 'riyadh', 'kunuz', 'stats'] as const;
-/** The pages of «المزيد» that have words of their own in the walk; the others take those of «اكتشف». */
-export const TILES = ['wird', 'hadith', 'ask', 'calendar', 'qibla', 'settings'] as const;
+/** The pages of «المزيد» that have words in the walk. */
+export const TILES = ['library', 'talib', 'academy', 'clips', 'riyadh', 'kunuz', 'stats', 'wird', 'hadith', 'ask', 'calendar', 'qibla', 'settings'] as const;
 export type Tile = (typeof TILES)[number];
-export type Discovery = (typeof DISCOVERIES)[number];
-
-/** What was kept of the ticked ones: only those the app still has, each once, in the list's order. */
-export const cleanDiscovered = (raw: unknown): Discovery[] => (Array.isArray(raw) ? DISCOVERIES.filter((d) => raw.includes(d)) : []);
-
-export const discover = (found: readonly Discovery[], d: Discovery): Discovery[] => cleanDiscovered([...found, d]);
 
 export interface Rect {
   readonly x: number;

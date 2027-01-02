@@ -1,9 +1,9 @@
 /** «جولة في التطبيق» and «اكتشف درع المسلم» (Mohamed, 1 Jan: designs أ and ج together). */
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { useState } from 'react';
 import { Pressable } from 'react-native';
 import { LANGS } from '../../src/domain/settings';
-import { cleanDiscovered, clearOf, darkPath, discover, DISCOVERIES, holeOf, HOME_TOUR, placeTip, TILES } from '../../src/domain/tour';
+import { clearOf, darkPath, holeOf, HOME_TOUR, placeTip, TILES } from '../../src/domain/tour';
 import { mergeSettings } from '../../src/domain/settings';
 import { TOUR_TEXT } from '../../src/i18n/tour';
 import { AppShell, TOUR_AFTER_MS, TOUR_AGAIN_MS } from '../../src/ui/AppShell';
@@ -25,13 +25,9 @@ const saved = (services: { saveSettings: jest.Mock }) => services.saveSettings.m
 afterEach(() => jest.restoreAllMocks());
 
 describe('the walk’s rules', () => {
-  it('keeps of the ticked ones only what the app has, each once, in the list’s order', () => {
-    expect(cleanDiscovered(['stats', 'mail', 'x', 'mail', 7])).toEqual(['mail', 'stats']);
-    expect(cleanDiscovered('mail')).toEqual([]);
-    expect(discover(['stats'], 'library')).toEqual(['library', 'stats']);
-    expect(discover(['mail'], 'mail')).toEqual(['mail']);
-    expect(mergeSettings({})).toMatchObject({ tourSeen: false, tourLamp: false, discovered: [] });
-    expect(mergeSettings({ tourSeen: true, tourLamp: 'x', discovered: ['clips', 'no'] } as never)).toMatchObject({ tourSeen: true, tourLamp: false, discovered: ['clips'] });
+  it('begins unseen, and keeps that it was seen', () => {
+    expect(mergeSettings({})).toMatchObject({ tourSeen: false, tourLamp: false });
+    expect(mergeSettings({ tourSeen: true, tourLamp: 'x' } as never)).toMatchObject({ tourSeen: true, tourLamp: false });
   });
 
   it('puts the words under a place in the upper half and over one in the lower, never off the screen', () => {
@@ -72,14 +68,12 @@ describe('the walk’s rules', () => {
       const x = TOUR_TEXT[l];
       expect(Object.keys(x).sort()).toEqual(Object.keys(w).sort());
       expect(Object.keys(x.stops).sort()).toEqual([...HOME_TOUR, 'lamp'].sort());
-      expect(Object.keys(x.items).sort()).toEqual([...DISCOVERIES].sort());
       expect(Object.keys(x.tiles).sort()).toEqual([...TILES].sort());
-      for (const s of [...Object.values(x.stops), ...Object.values(x.items), ...Object.values(x.tiles), x.next, x.skip, x.done, x.replay, x.discover, x.cards, x.tasmee, x.found]) {
+      for (const s of [...Object.values(x.stops), ...Object.values(x.tiles), x.next, x.skip, x.done, x.replay, x.cards]) {
         expect(s.trim().length).toBeGreaterThan(1);
         expect(s).not.toMatch(/·|\s{2}/);
       }
       expect(x.of('2', '5')).toMatch(/2.*5|5.*2/);
-      expect(x.discoverOpen('3')).toContain('3');
     }
   });
 });
@@ -131,19 +125,19 @@ describe('the walk in the app', () => {
     expect(screen.queryByTestId('tour')).toBeNull();
     await wait(TOUR_AFTER_MS + 80);
     await waitFor(() => expect(screen.getByTestId('tour-title').props.children).toBe('بريد درع المسلم'));
-    expect(screen.getByTestId('tour-count').props.children).toBe('١ من ٢٤');
+    expect(screen.getByTestId('tour-count').props.children).toBe('١ من ٢٣');
     const next = async (title: string) => {
       await press('tour-next');
       await waitFor(() => expect(screen.getByTestId('tour-title').props.children).toBe(title), { timeout: 3000 });
     };
-    for (const title of ['اكتشف درع المسلم', 'بطاقات الرئيسية', 'مواقيت اليوم', 'المصحف المعلّم', 'الأربعون النووية', 'الأذكار', 'القرآن الكريم', 'المسبحة', 'حصن المسلم', 'المزيد']) await next(title);
+    for (const title of ['بطاقات الرئيسية', 'مواقيت اليوم', 'المصحف المعلّم', 'الأربعون النووية', 'الأذكار', 'القرآن الكريم', 'المسبحة', 'حصن المسلم', 'المزيد']) await next(title);
     expect(screen.getByTestId('tour-text').props.children).toBe(w.stops.more);
     expect(screen.queryByTestId('more-sheet')).toBeNull();
     // «وكمان تفتح المزيد»: it opens, and every page in it that is open has its stop, in the menu's order.
     await next('ورد الختمة');
     expect(screen.getByTestId('more-sheet')).toBeTruthy();
     for (const title of ['الأحاديث', 'رياض الصالحين', 'المكتبة الإسلامية', 'طالب العلم', 'الأكاديميات والمسابقات', 'صوتيات إسلامية', 'طلب نشر كتاب', 'التقويم', 'القبلة', 'الإحصائيات', 'مكتبة المواقع الإسلامية', 'الإعدادات']) await next(title);
-    expect(screen.getByTestId('tour-count').props.children).toBe('٢٤ من ٢٤');
+    expect(screen.getByTestId('tour-count').props.children).toBe('٢٣ من ٢٣');
     expect(screen.getByText(w.done)).toBeTruthy();
     await press('tour-next');
     await waitFor(() => expect(screen.queryByTestId('tour')).toBeNull());
@@ -233,32 +227,11 @@ describe('a place of the tour that is off the page', () => {
   });
 });
 
-describe('«اكتشف درع المسلم»', () => {
-  it('opens from the icon under the place’s name, and ticks what is opened from it', async () => {
-    const { services } = await renderWithApp(shell);
-    expect(within(screen.getByTestId('home-discover-left')).getByText('١٠')).toBeTruthy();
-    await press('home-discover');
-    await waitFor(() => expect(screen.getByTestId('discover-sheet')).toBeTruthy());
-    expect(screen.getByTestId('discover-count').props.children).toBe('٠ من ١٠');
-    for (const d of DISCOVERIES) expect(screen.getByTestId(`discover-${d}`)).toBeTruthy();
-    expect(screen.getByText(w.items.library)).toBeTruthy();
-    await press('discover-stats');
-    await waitFor(() => expect(screen.getByTestId('stats-screen')).toBeTruthy());
-    expect(saved(services as never).pop()?.discovered).toEqual(['stats']);
-    await press('tab-home');
-    await waitFor(() => expect(within(screen.getByTestId('home-discover-left')).getByText('٩')).toBeTruthy());
-    await press('home-discover');
-    await waitFor(() => expect(screen.getByTestId('discover-stats-found')).toBeTruthy());
-    expect(screen.getByTestId('discover-count').props.children).toBe('١ من ١٠');
-    // Opened again, it stays ticked once.
-    await press('discover-stats');
-    expect(saved(services as never).pop()?.discovered).toEqual(['stats']);
-  });
-
-  it('loses its number when everything has been opened, and stays', async () => {
-    await renderWithApp(shell, { settings: { ...ALL_SHOWN, discovered: [...DISCOVERIES] } });
-    expect(screen.getByTestId('home-discover')).toBeTruthy();
-    expect(screen.queryByTestId('home-discover-left')).toBeNull();
-    expect(screen.getByTestId('home-discover').props.accessibilityLabel).toBe('اكتشف درع المسلم');
+describe('the qibla from home (Mohamed, 2 Jan)', () => {
+  it('opens from the icon under the place’s name', async () => {
+    await renderWithApp(shell);
+    expect(screen.getByTestId('home-qibla').props.accessibilityLabel).toBe('القبلة');
+    await press('home-qibla');
+    await waitFor(() => expect(screen.getByTestId('qibla-screen')).toBeTruthy());
   });
 });

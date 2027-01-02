@@ -12,12 +12,8 @@ import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
 import { bookIndexOf } from '../domain/riyadh';
 import { ASK_BOOK_URL } from '../domain/library';
 import { LIBRARY_TEXT } from '../i18n/library';
-import { FOCUS_TEXT } from '../i18n/focus';
 import { LETTERS_TEXT } from '../i18n/letters';
 import { TOUR_TEXT } from '../i18n/tour';
-import { discover, type Discovery } from '../domain/tour';
-import { onAskDiscover } from './tour/bus';
-import { DiscoverSheet, type DiscoverLook } from './tour/DiscoverSheet';
 import { reveal, toTop } from './tour/reveal';
 import { measureSpot } from './tour/spots';
 import { Tour, type TourStep } from './tour/Tour';
@@ -75,6 +71,7 @@ import { DECOR_TEXT } from '../i18n/decor';
 import { Celebration } from './decor/Celebration';
 import { DecorStrip } from './decor/DecorStrip';
 import { useClipNews } from './clips/useClipNews';
+import { useMailFresh } from './letters/useLetters';
 import { useDecorFresh, useDecorNow, useParty, useWordsNow } from './decor/useDecor';
 import { WordsLine } from './decor/WordsLine';
 import { rateInStore } from '../services/reviewPrompt';
@@ -234,16 +231,15 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   // «جولة في التطبيق» (Mohamed, 1 Jan, design أ): once, on home, with nothing else up; again from «المزيد». And «اكتشف
   // درع المسلم» (design ج), from the icon under the place's name on home.
   const [tour, setTour] = useState(false);
-  const [discovering, setDiscovering] = useState(false);
-  useEffect(() => onAskDiscover(() => setDiscovering(true)), []);
   // «الإعلانات والزينة» (Mohamed, 1 Jan): the bunting of the occasion on the pages, its celebration once a day and at a
   // press on the lantern, and the moving words on home. What shows is chosen on the site.
   useDecorFresh();
   const newClipCount = useClipNews();
+  useMailFresh();
   const decorNow = useDecorNow(settings.decor, now);
   const wordsNow = useWordsNow(now);
-  const party = useParty(decorNow, now, covered || !atHome || !!adhanFor || moreOpen || !settings.onboarded || !!win || discovering || tour);
-  const tourWaits = covered || !atHome || !!adhanFor || moreOpen || !settings.onboarded || settings.tourSeen || !!win || discovering || party.on || party.waiting;
+  const party = useParty(decorNow, now, covered || !atHome || !!adhanFor || moreOpen || !settings.onboarded || !!win || tour);
+  const tourWaits = covered || !atHome || !!adhanFor || moreOpen || !settings.onboarded || settings.tourSeen || !!win || party.on || party.waiting;
   useEffect(() => {
     if (tourWaits) return undefined;
     const timer = setTimeout(() => setTour(true), TOUR_AFTER_MS);
@@ -406,11 +402,10 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   };
   const tourSteps = (): TourStep[] => {
     const tab = (key: 'azkar' | 'quran' | 'misbaha' | 'hisn' | 'more'): TourStep => ({ id: key, title: t.tabs[key], text: tw.stops[key], round: true, find: () => measureSpot(`tab-${key}`) });
-    const own = { ...tw.items, ...tw.tiles } as Readonly<Record<string, string | undefined>>;
+    const own = tw.tiles as Readonly<Record<string, string | undefined>>;
     const tiles = moreSections(moreItems()).flatMap((x) => x.items).filter((x) => !x.soon && own[x.key]);
     return [
       { id: 'mail', title: LETTERS_TEXT[settings.language].title, text: tw.stops.mail, round: true, find: () => (mailOk ? measureSpot('home-mail') : Promise.resolve(null)) },
-      { id: 'discover', title: tw.discover, text: tw.stops.discover, round: true, find: () => reveal('home-discover', 'home') },
       { id: 'cards', title: tw.cards, text: tw.stops.cards, find: () => reveal('home-cards', 'home') },
       { id: 'times', title: t.home.prayerTimes, text: tw.stops.times, find: () => reveal('home-times', 'home') },
       { id: 'teach', title: t.home.teach, text: tw.stops.teach, find: () => reveal('home-teach', 'home') },
@@ -423,42 +418,6 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
       // «وكمان تفتح المزيد» (Mohamed, 1 Jan): it opens, and each of its pages in turn.
       ...tiles.map((x, i): TourStep => ({ id: x.key, title: x.label, text: own[x.key]!, seen: i === 0, find: () => inMore(x.key) })),
     ];
-  };
-  const discoverLooks = (): Record<Discovery, DiscoverLook> => ({
-    mail: { title: LETTERS_TEXT[settings.language].title, icon: 'mail', color: '#C8941E' },
-    focus: { title: FOCUS_TEXT[settings.language].tab, icon: 'bulb', color: SECTION_COLORS.azkar },
-    tasmee: { title: tw.tasmee, icon: 'mic', color: SECTION_COLORS.quran },
-    library: { title: LIBRARY_TEXT[settings.language].title, icon: 'books', color: SECTION_COLORS.library },
-    talib: { title: t.talib.title, icon: 'book', color: SECTION_COLORS.talib },
-    academy: { title: t.academy, icon: 'school', color: SECTION_COLORS.academy },
-    clips: { title: t.clips.title, icon: 'headphones', color: SECTION_COLORS.clips },
-    riyadh: { title: t.riyadh.title, icon: 'riyadh', color: SECTION_COLORS.riyadh },
-    kunuz: { title: t.kunuz.title, icon: 'world', color: SECTION_COLORS.kunuz },
-    stats: { title: t.tabs.stats, icon: 'stats', color: SECTION_COLORS.stats },
-  });
-  // The thing itself opens, and it is ticked from then on.
-  const onDiscover = (d: Discovery) => {
-    setDiscovering(false);
-    updateSettings((x) => (x.discovered.includes(d) ? x : { ...x, discovered: discover(x.discovered, d) }));
-    const open: Record<Discovery, () => void> = {
-      mail: () => go({ name: 'letters' }),
-      focus: () => onTab('azkar'),
-      tasmee: () => onTab('quran'),
-      library: () => {
-        markSeen('library');
-        go({ name: 'library' });
-      },
-      talib: openTalib,
-      academy: () => moreItems().find((i) => i.key === 'academy')?.onPress(),
-      clips: () => go({ name: 'clips' }),
-      riyadh: () => {
-        markSeen('riyadh');
-        go({ name: 'riyadh' });
-      },
-      kunuz: () => go({ name: 'kunuz' }),
-      stats: () => go({ name: 'stats' }),
-    };
-    open[d]();
   };
   const title = route.name === 'academy' ? academyTitle(route.view, academyState) : titleOf(route, t, settings);
   const who = route.name === 'academy' && route.view.at === 'home' ? whoIsIn(academyState) : null;
@@ -609,7 +568,6 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         />
         <MorphLayer />
         {tour && atHome && !adhanFor && !covered ? <Tour steps={tourSteps()} onDone={endTour} /> : null}
-        <DiscoverSheet visible={discovering} found={settings.discovered} looks={discoverLooks()} onPick={onDiscover} onClose={() => setDiscovering(false)} />
         {settings.onboarded ? null : <Onboarding onRequestLocation={onRequestLocation} onAskNotifications={onAskNotifications} />}
         <ReviewPrompt
           visible={review.visible}

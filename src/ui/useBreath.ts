@@ -4,8 +4,9 @@
  * and the shield. It runs on the native driver and stays still under reduced
  * motion or when inactive.
  */
-import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { AccessibilityInfo, Easing } from 'react-native';
+import { shapeOf, useClock, type Moving } from './cycle';
 
 export const BREATH_MS = 1600;
 /** Lowest opacity of flashing text: dim enough to notice, never gone. */
@@ -26,24 +27,14 @@ export function useReducedMotion(): boolean {
   return still;
 }
 
-export function useBreath(active: boolean): Animated.Value {
-  const breath = useRef(new Animated.Value(0)).current;
+const BREATH = shapeOf([[0, 0], [0.5, 1], [1, 0]], Easing.inOut(Easing.sin));
+export function useBreath(active: boolean): Moving {
   const still = useReducedMotion();
-  useEffect(() => {
-    if (!active || still) {
-      breath.setValue(0);
-      return;
-    }
-    breath.setValue(0);
-    const half = (toValue: number) => Animated.timing(breath, { toValue, duration: BREATH_MS, easing: Easing.inOut(Easing.sin), useNativeDriver: true });
-    const loop = Animated.loop(Animated.sequence([half(1), half(0)]));
-    loop.start();
-    return () => loop.stop();
-  }, [active, still, breath]);
-  return breath;
+  const clock = useClock(active && !still, 2 * BREATH_MS);
+  return useMemo(() => clock.interpolate(BREATH), [clock]);
 }
 
 /** Opacity for flashing text: full at rest, dimming at the top of each breath. */
-export function flashOpacity(breath: Animated.Value) {
+export function flashOpacity(breath: Moving) {
   return breath.interpolate({ inputRange: [0, 1], outputRange: [1, FLASH_DIM] });
 }

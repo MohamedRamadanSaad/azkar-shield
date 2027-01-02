@@ -13,7 +13,6 @@ import type { SkyState } from '../domain/sky';
 export const NAVY = '#1D3A66';
 export const NAVY_GROUND = '#0F2546';
 export const HORIZON = '#F4E3B0';
-export const PW_GOLD = '#E8C97A';
 
 /** Room under the horizon for the «شروق» and «غروب» labels, as a share of the drawing's height. */
 export const GROUND_SHARE = 0.2;

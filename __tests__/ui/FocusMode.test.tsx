@@ -149,21 +149,23 @@ describe('وضع التركيز', () => {
     expect(screen.getByTestId('focus-meaning').props.children).toBe(zikrMeaning(AZKAR[evening].id, 'e', 'en'));
   });
 
-  it('the lamp sways by itself every ten seconds, and is still when it must be (Mohamed, 1 Jan)', async () => {
+  it('the lamp sways by itself every five seconds, and is still when it must be (Mohamed, 1 Jan)', async () => {
     expect(SWAY_EVERY_MS).toBe(5_000);
     expect(SWAY_TURNS[SWAY_TURNS.length - 1]).toBe(0); // it ends upright
     const loop = jest.spyOn(Animated, 'loop');
-    const delay = jest.spyOn(Animated, 'delay');
+    const timing = jest.spyOn(Animated, 'timing');
     const view = await renderWithApp(<SwayingBulb size={23} color="#fff" />);
     expect(screen.getByTestId('focus-bulb')).toBeTruthy();
     expect(loop).toHaveBeenCalledTimes(1);
-    expect(delay).toHaveBeenCalledWith(SWAY_EVERY_MS);
+    // The rest and the swings are one piece, which the phone repeats by itself.
+    expect(timing).toHaveBeenCalledTimes(1);
+    expect(timing.mock.calls[0]![1]).toMatchObject({ useNativeDriver: true, duration: SWAY_EVERY_MS + 130 * SWAY_TURNS.length });
     await view.unmount();
     loop.mockClear();
     await renderWithApp(<SwayingBulb size={23} color="#fff" active={false} />);
     expect(loop).not.toHaveBeenCalled();
     loop.mockRestore();
-    delay.mockRestore();
+    timing.mockRestore();
     // On the page the lamp is this one.
     await renderWithApp(<AzkarScreen initialKind="m" initialAt={three} />);
     expect(screen.getAllByTestId('focus-bulb').length).toBeGreaterThan(0);

@@ -3,9 +3,10 @@
  * 'wash' tints a row softly, 'ring' outlines a card. It never takes touches.
  */
 import { Animated, StyleSheet } from 'react-native';
+import type { Moving } from '../cycle';
 import { AMBER } from './AzkarAlertBanner';
 
-export function FlashGlow({ breath, variant, radius, testID }: { breath: Animated.Value; variant: 'wash' | 'ring'; radius: number; testID?: string }) {
+export function FlashGlow({ breath, variant, radius, testID }: { breath: Moving; variant: 'wash' | 'ring'; radius: number; testID?: string }) {
   const opacity = breath.interpolate({ inputRange: [0, 1], outputRange: variant === 'wash' ? [0.08, 0.3] : [0.25, 1] });
   return (
     <Animated.View

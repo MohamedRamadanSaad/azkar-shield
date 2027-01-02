@@ -14,7 +14,10 @@ Only how the page is drawn changes; copying, search and recitation use the text.
 
 Never stretched: words with the Name of Allah (its ligature), lam-alef, a join
 into a small high letter, pages 1-2 (centred), and short lines (the end of a
-sura), which are centred.
+sura), which are centred. Nor the words of a sajda (U+06E4): the Complex's font
+draws each of them whole with its overline (sajda1 to sajda15), and a tatweel
+breaks that: the line over the word was lost and a stray dash stood after it, in
+11 of the 15 places, until 2 Jan 2027 (a reader's report, al-Hajj 18).
 
 Out: scripts/quran/kashida.json = {"<page>": {"<line index>": [[g, text], ...]}}
 Run: python3 scripts/quran/kashida.py   (needs: pip install uharfbuzz)
@@ -32,6 +35,7 @@ JOINS_NEXT = set('بتثجحخسشصضطظعغفقكلمنهيئى')
 JOINS = set('آأؤإئابةتثجحخدذرزسشصضطظعغفقكلمنهوىيٱ')
 ALEFS = set('اأإآٱ')
 MAX_PER_WORD = 3
+SAJDA_LINE = '\u06E4'
 
 
 def width(t):
@@ -51,6 +55,8 @@ def plain(w):
 
 def spot(w):
     """Where a tatweel goes in a word (index into the string), or None."""
+    if SAJDA_LINE in w:
+        return None
     p = plain(w)
     if 'لله' in p or 'للّه' in p:  # the Name of Allah and its ligature
         return None

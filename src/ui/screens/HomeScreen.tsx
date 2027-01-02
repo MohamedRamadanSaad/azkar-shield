@@ -25,9 +25,6 @@ import { HourChip, HourRoom, WeatherChip } from '../components/WeatherChip';
 import { hourAt, isDayAt, weatherLook } from '../../domain/weather';
 import { QuickAccess } from '../quick/QuickAccess';
 import { QuickCarousel, type QuickCard } from '../components/QuickCarousel';
-import { DISCOVERIES } from '../../domain/tour';
-import { TOUR_TEXT } from '../../i18n/tour';
-import { askDiscover } from '../tour/bus';
 import { scroller } from '../tour/reveal';
 import { spot } from '../tour/spots';
 import { TalibMark } from '../components/TalibScene';
@@ -101,7 +98,6 @@ export type QuickSection = QuickLink | 'hisn' | 'nawawi' | 'qibla';
 
 export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, onOpenQuick, update, weather, exactAlarms, onOpenCalendar, onOpenSettings, onOpenSection, pickers = DEFAULT_PICKERS, stopProbe }: Props) {
   const { now, clock, settings, snapshot, summaryFor, updateSettings } = useApp();
-  const toDiscover = DISCOVERIES.length - settings.discovered.length;
   const ui = useUi();
   const { t, f, lang, tokens: c, rtl } = ui;
   const dateShadow = c.mode === 'dark'
@@ -291,15 +287,12 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
             <Text testID="home-hijri" numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.15} style={[s.hijri, dateShadow, { color: c.ink }]}>{tintYears(f.hijri(now), lang, c.hijriYear)}</Text>
             {onOpenCalendar ? <Chevron testID="home-hijri-arrow" direction={rtl ? 'left' : 'right'} color={c.muted} size={18} /> : null}
           </Pressable>
-          {/* «اكتشف درع المسلم» (Mohamed, 1 Jan, design ج): under the place's name, with how many are left to open. */}
-          <Pressable ref={spot('home-discover')} collapsable={false} testID="home-discover" accessibilityRole="button" accessibilityLabel={TOUR_TEXT[lang].discoverOpen(toDiscover ? f.num(toDiscover) : null)} onPress={askDiscover} hitSlop={6} style={(st) => [s.discover, { backgroundColor: c.card }, pressed(st)]}>
-            <Icon name="compass" size={21} color={c.accent} strokeWidth={2} />
-            {toDiscover ? (
-              <View testID="home-discover-left" style={[s.discoverLeft, { borderColor: c.bg }]}>
-                <Text allowFontScaling={false} style={s.discoverLeftText}>{f.num(toDiscover)}</Text>
-              </View>
-            ) : null}
-          </Pressable>
+          {/* The qibla, one press from home (Mohamed, 2 Jan). */}
+          {onOpenSection ? (
+            <Pressable testID="home-qibla" accessibilityRole="button" accessibilityLabel={t.tabs.qibla} onPress={() => onOpenSection('qibla')} hitSlop={6} style={(st) => [s.qibla, { backgroundColor: c.card }, pressed(st)]}>
+              <Icon name="compass" size={21} color={c.accent} strokeWidth={2} />
+            </Pressable>
+          ) : null}
         </View>
       </View>
 
@@ -582,9 +575,7 @@ const styles = StyleSheet.create({
   // the text where it was. Three lines so long month names (German, at 130%) are never cut.
   hijri: { flexShrink: 1, fontFamily: FONTS.bold, fontSize: 24, paddingHorizontal: 4, marginHorizontal: -4 },
   hijriRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  discover: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  discoverLeft: { position: 'absolute', top: -5, end: -5, minWidth: 20, height: 20, paddingHorizontal: 4, borderRadius: 10, borderWidth: 1.5, backgroundColor: '#C8941E', alignItems: 'center', justifyContent: 'center' },
-  discoverLeftText: { color: '#1F1503', fontFamily: FONTS.bold, fontSize: 11, lineHeight: 16 },
+  qibla: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   hijriTap: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   // Keeps its full width, as before the arrow: the place name beside it is the one that gives way.
   dateTap: { flexDirection: 'row', alignItems: 'center', gap: 2 },

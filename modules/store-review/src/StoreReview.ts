@@ -45,9 +45,3 @@ export function openStorePage(): boolean {
     return false;
   }
 }
-
-/** The sheet if Play gives one, else the store page. */
-export async function rateApp(): Promise<'sheet' | 'store' | 'none'> {
-  if ((await requestReview()) === 'shown') return 'sheet';
-  return openStorePage() ? 'store' : 'none';
-}

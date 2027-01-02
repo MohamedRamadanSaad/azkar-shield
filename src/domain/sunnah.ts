@@ -16,15 +16,6 @@ export function sunnahKey(prayer: PrayerId, at: Date): SunnahKey {
   return prayer === 'dhuhr' && at.getDay() === 5 ? 'jumuah' : prayer;
 }
 
-/** Rak'ahs before and after (the larger number where two are narrated), for tests and summaries. */
-export const RAWATIB: Record<PrayerId, { readonly before: number; readonly after: number }> = {
-  fajr: { before: 2, after: 0 },
-  dhuhr: { before: 4, after: 2 },
-  asr: { before: 0, after: 0 },
-  maghrib: { before: 0, after: 2 },
-  isha: { before: 0, after: 2 },
-};
-
 /** Where the hadith of each line is in the app's encyclopedia, so its source opens it. */
 export const SUNNAH_HADITH: Record<SunnahKey, string | null> = {
   fajr: '66400',
