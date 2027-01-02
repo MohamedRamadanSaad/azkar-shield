@@ -1121,9 +1121,7 @@ export const en: Strings = {
   marqoom: { title: 'Marqoom', soon: 'Soon' },
   /** «مختارات صوتية» (28 Dec). */
   clips: {
-    title: 'Muslim Shield Audio Cloud',
-    /** Under its icon in the bar. */
-    tab: 'Audio Cloud',
+    title: 'Audio library',
     lead: 'Audio clips chosen for you: listen to them, and use the ones you like as the alarm before a prayer or for the azkar reminder.',
     refresh: 'Get new clips',
     loading: 'Loading the list…',
@@ -1382,8 +1380,8 @@ export const en: Strings = {
       less: 'One minute less',
       more: 'One minute more',
       sound: 'Sound',
-      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Audio Cloud', ringtone: 'Phone ringtone', file: 'Audio file' },
-      soundHints: { adhan: 'The muezzin chosen in settings', takbir: 'The first two takbirs by the chosen muezzin', suggested: 'From “Audio Cloud” in the bottom bar', ringtone: 'Picked from the phone’s ringtones', file: 'From the phone’s files' },
+      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Audio library', ringtone: 'Phone ringtone', file: 'Audio file' },
+      soundHints: { adhan: 'The muezzin chosen in settings', takbir: 'The first two takbirs by the chosen muezzin', suggested: 'From “Audio library” in the bottom bar', ringtone: 'Picked from the phone’s ringtones', file: 'From the phone’s files' },
       notPicked: 'Not picked yet',
       pick: 'Pick',
       duration: 'Play for',

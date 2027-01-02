@@ -307,8 +307,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     // The Quran in the bar, the hadith in «المزيد» (Mohamed, 3 Dec); after the azkar, by its full name (26 Dec).
     { key: 'quran', label: t.tabs.quran, icon: 'quran', color: SECTION_COLORS.quran },
     { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha', color: SECTION_COLORS.misbaha },
-    // «سحابة درع المسلم الصوتية» where حصن المسلم was (Mohamed, 2 Jan 2027), with how many clips are new to him.
-    { key: 'clips', label: t.clips.title, short: t.clips.tab, icon: 'cloudSound', color: SECTION_COLORS.clips, count: newClipCount ? f.num(newClipCount) : undefined },
+    // «المكتبة الصوتية» where حصن المسلم was (Mohamed, 2 Jan 2027), with how many clips are new to him.
+    { key: 'clips', label: t.clips.title, icon: 'cloudSound', color: SECTION_COLORS.clips, count: newClipCount ? f.num(newClipCount) : undefined },
     { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more, dot: fresh },
   ], [t, f, fresh, newClipCount]);
   const activeTab: TabKey = moreOpen ? 'more' : tabOf(route);

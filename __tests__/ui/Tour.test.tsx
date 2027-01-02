@@ -130,7 +130,7 @@ describe('the walk in the app', () => {
       await press('tour-next');
       await waitFor(() => expect(screen.getByTestId('tour-title').props.children).toBe(title), { timeout: 3000 });
     };
-    for (const title of ['بطاقات الرئيسية', 'مواقيت اليوم', 'المصحف المعلّم', 'الأربعون النووية', 'الأذكار', 'القرآن الكريم', 'المسبحة', 'سحابة درع المسلم الصوتية', 'المزيد']) await next(title);
+    for (const title of ['بطاقات الرئيسية', 'مواقيت اليوم', 'المصحف المعلّم', 'الأربعون النووية', 'الأذكار', 'القرآن الكريم', 'المسبحة', 'المكتبة الصوتية', 'المزيد']) await next(title);
     expect(screen.getByTestId('tour-text').props.children).toBe(w.stops.more);
     expect(screen.queryByTestId('more-sheet')).toBeNull();
     // «وكمان تفتح المزيد»: it opens, and every page in it that is open has its stop, in the menu's order.

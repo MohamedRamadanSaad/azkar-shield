@@ -265,7 +265,7 @@ describe('«المزيد» motion', () => {
     expect(shownKeys()).toHaveLength(NINE.length);
   });
 
-  it('says how many clips are new on «سحابة درع المسلم» in the bar, until the page is opened (Mohamed, 2 Jan)', async () => {
+  it('says how many clips are new on «المكتبة الصوتية» in the bar, until the page is opened (Mohamed, 2 Jan)', async () => {
     const number = jest.spyOn(clipNews, 'get').mockReturnValue(3);
     await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     expect(within(await screen.findByTestId('tab-clips-count')).getByText('٣')).toBeTruthy();
