@@ -8,6 +8,7 @@ import type { Settings } from '../../src/domain/types';
 import { IPHONE_TEXT } from '../../src/i18n/iphone';
 import { continueAdhan } from '../../src/services/adhanPlayback';
 import { iphoneRequests, iphoneUntil, type IphoneAlarm } from '../../src/services/iphoneAlerts';
+import { movedHome } from '../../src/services/iphonePaths';
 import { adhanCame, reschedule } from '../../src/services/notifications';
 
 const NOW = new Date(2026, 10, 19, 9);
@@ -100,6 +101,12 @@ describe('the alerts of an iPhone', () => {
     expect(continueAdhan('asr', DEFAULT_SETTINGS, 1_020_000, alarm)).toBe(true);
     expect(played).toEqual([{ kind: 'raw', source: 'adhan_mulla', seconds: 0, title: '', body: '', open: 'adhan', prayer: 'asr' }]);
     expect(continueAdhan('asr', DEFAULT_SETTINGS, 1_020_000, alarm)).toBe(false);
+  });
+
+  it('finds the reader’s own sound after an update has moved the app’s folder', () => {
+    const kept = JSON.stringify({ adhanFile: { uri: 'file:///var/mobile/Containers/Data/Application/AAA/Documents/sounds/1.mp3', name: 'x' }, clips: [{ uri: 'file:///var/mobile/Containers/Data/Application/AAA/Documents/clips/e.mp3' }] });
+    const now = JSON.parse(movedHome(kept, 'file:///var/mobile/Containers/Data/Application/BBB/Documents'));
+    expect([now.adhanFile.uri, now.clips[0].uri]).toEqual(['file:///var/mobile/Containers/Data/Application/BBB/Documents/sounds/1.mp3', 'file:///var/mobile/Containers/Data/Application/BBB/Documents/clips/e.mp3']);
   });
 
   it('says it in every language, the renewal in one line of a banner', () => {

@@ -1,5 +1,6 @@
 /** One recording heard at a time in the academies' pages: a submission's sound or the sheikh's answer. */
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type RecordingOptions } from 'expo-audio';
+import { clipVoice } from './oneVoice';
 
 /** Speech, one channel: about 0.35 MB a minute, clear enough for tajweed. Always an MPEG-4 file. */
 export const VOICE: RecordingOptions = {
@@ -55,6 +56,7 @@ export const voice = {
       return;
     }
     voice.stop();
+    clipVoice.hush();
     try {
       await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => undefined);
       const p = createAudioPlayer(source, { updateInterval: 200 });

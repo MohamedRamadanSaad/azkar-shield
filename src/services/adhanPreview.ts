@@ -5,6 +5,7 @@
  */
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { Paths } from 'expo-file-system';
+import { clipVoice } from './oneVoice';
 import { soundBase } from '../data/muezzins';
 import { IPHONE } from '../phone';
 import type { MuezzinId } from '../domain/types';
@@ -37,6 +38,7 @@ export function stopPreview(): void {
 /** `name` is what the phone's media controls say; `onEnd` hears when it has come to its end by itself. */
 export async function playPreview(id: MuezzinId, name = '', onEnd: () => void = () => undefined): Promise<void> {
   release();
+  clipVoice.hush();
   const mine = turn;
   await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => undefined);
   if (turn !== mine) return;

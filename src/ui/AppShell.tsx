@@ -300,16 +300,17 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   useHardwareBack(goBackOne);
 
   // The same list until something in it changes, so the bar is not drawn again with every page (memo in TabBar).
-  const fresh = !settings.riyadh.seen || !settings.wird.seen || !settings.library.seen || newClipCount > 0;
+  const fresh = !settings.riyadh.seen || !settings.wird.seen || !settings.library.seen;
   const tabs = useMemo<TabItem<TabKey>[]>(() => [
     { key: 'home', label: t.tabs.home, icon: 'home', color: SECTION_COLORS.home },
     { key: 'azkar', label: t.tabs.azkar, icon: 'azkar', color: SECTION_COLORS.azkar },
     // The Quran in the bar, the hadith in «المزيد» (Mohamed, 3 Dec); after the azkar, by its full name (26 Dec).
     { key: 'quran', label: t.tabs.quran, icon: 'quran', color: SECTION_COLORS.quran },
     { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha', color: SECTION_COLORS.misbaha },
-    { key: 'hisn', label: t.tabs.hisn, short: t.tabs.hisnTab, icon: 'hisn', color: SECTION_COLORS.hisn },
+    // «المكتبة الصوتية» where حصن المسلم was (Mohamed, 2 Jan 2027), with how many clips are new to him.
+    { key: 'clips', label: t.clips.title, icon: 'cloudSound', color: SECTION_COLORS.clips, count: newClipCount ? f.num(newClipCount) : undefined },
     { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more, dot: fresh },
-  ], [t, fresh]);
+  ], [t, f, fresh, newClipCount]);
   const activeTab: TabKey = moreOpen ? 'more' : tabOf(route);
   const pressTab = useRef<(key: TabKey) => void>(() => undefined);
   const onTab = useCallback((key: TabKey) => pressTab.current(key), []);
@@ -344,6 +345,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const fromWird = route.name === 'mushaf' && !!route.portion;
   /** Made only when «المزيد» is open. */
   const moreItems = () => [
+    // First of «القراءة» (Mohamed, 2 Jan 2027); it was in the bar.
+    { key: 'hisn', label: t.tabs.hisn, icon: 'hisn' as const, group: 'reading' as const, color: SECTION_COLORS.hisn, selected: route.name === 'hisn' || route.name === 'hisnChapter', onPress: () => go({ name: 'hisn' }) },
     { key: 'wird', label: t.wird.title, icon: 'quran' as const, group: 'reading' as const, art: <WirdColorIcon />, badge: settings.wird.seen ? undefined : t.wird.newBadge, selected: WIRD_ROUTES.includes(route.name) || fromWird, onPress: () => {
       markSeen('wird');
       go({ name: 'wird' });
@@ -362,8 +365,6 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     // «البرامج» (Mohamed, 27 Dec): what goes on from day to day, «طالب العلم» and the academies with their contests.
     { key: 'talib', label: t.talib.title, icon: 'book' as const, group: 'programs' as const, color: SECTION_COLORS.talib, selected: isTalib(route), onPress: openTalib },
     { key: 'academy', label: t.academy, icon: 'school' as const, group: 'programs' as const, color: SECTION_COLORS.academy, selected: route.name === 'academy', onPress: () => go({ name: 'academy', view: { at: 'home' }, back: route.name === 'academy' ? route.back : route }) },
-    // «صوتيات إسلامية» (Mohamed, 1 Jan: «هسميها صوتيات إسلامية وهخليها في البرامج»).
-    { key: 'clips', label: t.clips.title, icon: 'headphones' as const, group: 'programs' as const, color: SECTION_COLORS.clips, badge: newClipCount ? f.num(newClipCount) : undefined, selected: route.name === 'clips', onPress: () => go({ name: 'clips' }) },
     // «مرقوم» beside the academies, dimmed until it opens (Mohamed, 27 Dec).
     { key: 'marqoom', label: t.marqoom.title, icon: 'world' as const, group: 'programs' as const, art: <MarqoomIcon size={38} />, soon: t.marqoom.soon, selected: false, onPress: () => undefined },
     // «طلب نشر كتاب» (Mohamed, 29 Dec): the site's own page, where the owner's number is confirmed and the file is checked.
@@ -410,7 +411,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     return reveal(`more-${key}`, 'more');
   };
   const tourSteps = (): TourStep[] => {
-    const tab = (key: 'azkar' | 'quran' | 'misbaha' | 'hisn' | 'more'): TourStep => ({ id: key, title: t.tabs[key], text: tw.stops[key], round: true, find: () => measureSpot(`tab-${key}`) });
+    const tab = (key: 'azkar' | 'quran' | 'misbaha' | 'clips' | 'more'): TourStep => ({ id: key, title: key === 'clips' ? t.clips.title : t.tabs[key], text: tw.stops[key], round: true, find: () => measureSpot(`tab-${key}`) });
     const own = tw.tiles as Readonly<Record<string, string | undefined>>;
     const tiles = moreSections(moreItems()).flatMap((x) => x.items).filter((x) => !x.soon && own[x.key]);
     return [
@@ -422,7 +423,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
       tab('azkar'),
       tab('quran'),
       tab('misbaha'),
-      tab('hisn'),
+      tab('clips'),
       tab('more'),
       // «وكمان تفتح المزيد» (Mohamed, 1 Jan): it opens, and each of its pages in turn.
       ...tiles.map((x, i): TourStep => ({ id: x.key, title: x.label, text: own[x.key]!, seen: i === 0, find: () => inMore(x.key) })),

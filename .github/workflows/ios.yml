@@ -77,7 +77,7 @@ jobs:
           set -o pipefail
           SKIP_BUNDLING=1 xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
-            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO build 2>&1 | tee "$RUNNER_TEMP/xcode.log" | xcbeautify --quiet
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO -IDEBuildingContinueBuildingAfterErrors=YES build 2>&1 | tee "$RUNNER_TEMP/xcode.log" | xcbeautify --quiet
           APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
           du -sh "$APP"
           mkdir -p ../sim && cp -R "$APP" ../sim/MuslimShield.app && cd .. && tar czf native.tgz -C sim MuslimShield.app
@@ -93,6 +93,7 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      max-parallel: 5
       matrix:
         set: ${{ fromJson(needs.js.outputs.shots) }}
     steps:
@@ -104,3 +105,17 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'shots-${{ matrix.set.name }}', path: shots, retention-days: 7 }
+
+  # The app itself, opened and pressed.
+  live:
+    needs: [js, native]
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - run: bash scripts/ios/live.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: shots-live, path: shots, retention-days: 7 }

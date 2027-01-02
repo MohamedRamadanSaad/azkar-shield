@@ -5,6 +5,7 @@
 import { useRef, useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { VideoPlayerNative, type VideoPlayerHandle } from '../../../modules/video-player';
+import { clipVoice } from '../../services/oneVoice';
 import { useBackStep } from '../backSteps';
 import { Icon } from '../components/Icon';
 import { useLetters } from './useLetters';
@@ -18,6 +19,7 @@ export function LetterVideo({ video, title }: { video: string; title: string }) 
   const player = useRef<VideoPlayerHandle>(null);
   useBackStep(full, () => void player.current?.leaveFull());
   const press = () => {
+    clipVoice.hush();
     if (VideoPlayerNative) setOn(true);
     else void Linking.openURL(`https://youtu.be/${video}`).catch(() => undefined);
   };

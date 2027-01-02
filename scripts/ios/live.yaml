@@ -1,0 +1,59 @@
+# The app itself, as a person meets it (Maestro): the first-launch cards, the permissions, home, and the adhan's alert.
+appId: com.mramadan.muslimshield
+---
+- launchApp:
+    clearState: true
+    permissions: { all: unset }
+- extendedWaitUntil: { visible: { id: onboarding-next }, timeout: 60000 }
+- tapOn: { id: onboarding-next }
+- extendedWaitUntil: { visible: { id: onboarding-use-location }, timeout: 10000 }
+- takeScreenshot: live-01-location
+- tapOn: { id: onboarding-use-location }
+- takeScreenshot: live-02-ask-location
+- tapOn: { text: "Allow While Using App|السماح أثناء استخدام التطبيق", optional: true }
+- extendedWaitUntil: { visible: { id: onboarding-loc-done }, timeout: 30000, optional: true }
+- takeScreenshot: live-03-location-done
+- tapOn: { id: onboarding-next }
+- tapOn: { id: onboarding-next }
+- tapOn: { id: onboarding-next }
+- extendedWaitUntil: { visible: { id: onboarding-notif }, timeout: 10000 }
+- tapOn: { id: onboarding-notif }
+- takeScreenshot: live-04-ask-notifications
+- tapOn: { text: "Allow|السماح", optional: true }
+- takeScreenshot: live-05-notifications-done
+- tapOn: { id: onboarding-next }
+- takeScreenshot: live-06-widgets
+- tapOn: { id: onboarding-start }
+- extendedWaitUntil: { visible: { id: tour-skip }, timeout: 20000, optional: true }
+- takeScreenshot: live-07-tour
+- tapOn: { id: tour-skip, optional: true }
+- takeScreenshot: live-08-home
+- tapOn: { id: tab-azkar }
+- takeScreenshot: live-09-azkar
+- tapOn: { id: tab-quran }
+- extendedWaitUntil: { visible: ".*الفاتحة.*", timeout: 20000, optional: true }
+- takeScreenshot: live-10-quran
+- tapOn: { id: tab-more }
+- takeScreenshot: live-11-more
+- scrollUntilVisible: { element: { id: more-settings }, direction: DOWN, optional: true }
+- tapOn: { id: more-settings }
+- extendedWaitUntil: { visible: { id: settings-screen }, timeout: 20000 }
+- takeScreenshot: live-12-settings
+- scrollUntilVisible: { element: { id: iphone-limits }, direction: DOWN, timeout: 60000 }
+- takeScreenshot: live-13-alerts
+- tapOn: { id: adhan-alarm-on, optional: true }
+- takeScreenshot: live-14-ask-alarms
+- tapOn: { text: "Allow|السماح", optional: true }
+- takeScreenshot: live-15-alarms-on
+- scrollUntilVisible: { element: { id: adhan-check-head }, direction: DOWN, timeout: 90000 }
+- takeScreenshot: live-16-check
+- tapOn: { id: adhan-check-head }
+- scrollUntilVisible: { element: { id: adhan-check-test }, direction: DOWN, timeout: 20000 }
+- takeScreenshot: live-17-check-open
+- tapOn: { id: adhan-check-test }
+- pressKey: Home
+- extendedWaitUntil: { visible: ".*حان وقت صلاة.*", timeout: 15000, optional: true }
+- takeScreenshot: live-18-adhan-banner
+- tapOn: { text: ".*حان وقت صلاة.*", optional: true }
+- extendedWaitUntil: { visible: { id: adhan-screen }, timeout: 15000, optional: true }
+- takeScreenshot: live-19-adhan-screen

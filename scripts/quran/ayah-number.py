@@ -7,21 +7,19 @@ The Complex's font draws U+06DD and its digits as ONE glyph: the medallion (uni0
 (a000…a009, scaled 0.53) as components. The view draws it NUMBER_SCALE times the word's size from the
 glyph's outlines, the same on every phone (Quran review, 21 Dec: no Android synthetic bold):
   - the medallion (the sign alone) filled, regular: its rings are never thickened;
-  - the digits: the number's outline inside the digits region (a superellipse, DIGITS_*), which holds
-    every number's digits and none of the rings; three digits scaled THREE_DIGITS_SCALE about their
-    middle; filled and stroked DIGITS_STROKE_EM wide with round joins (the bold, even on every side).
-Here the digits are the glyph's digit components (the same outline as the number inside the region), and
-the stroke is a dilation by a disc of half its width (a round-joined stroke, filled), at 8x supersampling.
+  - the digits: each digit's own outline where the glyph stands it (HafsNumbers.kt, made and proved by
+    ayah-number-table.py); three digits scaled THREE_DIGITS_SCALE about their middle; filled and stroked
+    DIGITS_STROKE_EM wide with round joins (the bold, even on every side).
+Here the digits are the glyph's digit components, and the stroke is a dilation by a disc of half its width (a round-joined stroke, filled), at 8x supersampling.
 
 The medallion's ink stands at the right end of its room (the sign and one no-break space), and the room's
 left NUMBER_CUT_EM is given back to the line (MushafPage), so the words shrink as little as they can.
 
 Checks (the script fails on any of them), for every number of the mushaf (1 to 286):
   1. the glyph of «۝» + digits is the medallion with the digits as components, as the view assumes;
-  2. the digits region holds every number's digits whole and touches no ring;
-  3. the bold digits keep from the rings at least the closest gap any regular number had before (at the
+  2. the bold digits keep from the rings at least the closest gap any regular number had before (at the
      line's size), and at 45, 70 and 100 px no pixel is inked by both a ring and a bold digit;
-  4. the larger medallion's ink fits its room less the cut, with room on its left.
+  3. the larger medallion's ink fits its room less the cut, with room on its left.
 And draws pages 1, 2, 3, 50, 582, 604 before and after (laid out as MushafPage lays them out), the numbers
 of 2:136, 2:188, 2:286, 3:188 and 37:176 magnified, and reports how much the words shrink on every page.
 
@@ -63,7 +61,6 @@ SCALE = const('NUMBER_SCALE')
 CENTRE = const('NUMBER_CENTRE_EM')
 INK_RIGHT = const('NUMBER_INK_RIGHT_EM')
 CUT = const('NUMBER_CUT_EM')
-CX, CY, RX, RY, P = (const(n) for n in ('DIGITS_CX', 'DIGITS_CY', 'DIGITS_RX', 'DIGITS_RY', 'DIGITS_P'))
 STROKE = const('DIGITS_STROKE_EM')
 K3 = const('THREE_DIGITS_SCALE')
 
@@ -147,10 +144,6 @@ def number_mask(n, px, after=True):
 
 
 # --- checks ---
-def region(FX, FY):
-    return (np.abs((FX / UPEM - CX) / RX) ** P + np.abs((FY / UPEM - CY) / RY) ** P) <= 1
-
-
 def check():
     bad = []
     st = {'numbers': 0}
@@ -158,17 +151,8 @@ def check():
     sc = px / UPEM
     ring, ox, oy = raster(lambda p: GS['uni06DD'].draw(p), px, 1)
     ring = ring > 0.5
-    H, W = ring.shape
-    ys, xs = np.mgrid[0:H, 0:W]
-    FX = (xs + 0.5 - ox) / sc
-    FY = (oy - (ys + 0.5)) / sc
-    C = region(FX, FY)
     to_ring = ndimage.distance_transform_edt(~ring) / sc  # font units to the nearest ring ink
-    inC = ndimage.distance_transform_edt(C) / sc
-    st['region_clear_of_rings'] = round(float((ndimage.distance_transform_edt(~C) / sc)[ring].min()), 1)
-    if (ring & C).any():
-        bad.append(('a ring inside the digits region',))
-    gaps_before, gaps_after, margin = [], [], []
+    gaps_before, gaps_after = [], []
     for n in range(1, 287):
         g = shape(number(n))
         if len(g) != 1:
@@ -182,13 +166,9 @@ def check():
             continue
         st['numbers'] += 1
         reg = raster(lambda p: draw_digits(p, n, 1.0), px, 1)[0] > 0.5
-        if (reg & ~C).any():
-            bad.append((n, 'digits outside the digits region'))
-        margin.append(float(inC[reg].min()))
         gaps_before.append((float(to_ring[reg].min()), n))
         aft = raster(lambda p: draw_digits(p, n), px, 1)[0] > 0.5
         gaps_after.append((float(to_ring[aft].min()) - STROKE / 2 * UPEM, n))
-    st['digits_in_region_margin_u'] = round(min(margin), 1)
     gb = min(gaps_before)
     ga = min(gaps_after)
     # In the line's size: before at the words' size, after at NUMBER_SCALE times it.

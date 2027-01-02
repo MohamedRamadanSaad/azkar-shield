@@ -14,6 +14,7 @@
  * the app uses an expo-audio playlist (expoQueuePort).
  */
 import { createAudioPlaylist, setAudioModeAsync, type AudioPlaylist, type AudioPlaylistStatus } from 'expo-audio';
+import { clipVoice } from './oneVoice';
 import { Asset } from 'expo-asset';
 import { ayahAudioUrl, firstStep, nextStep, pauseAfter, PAUSE_AS_LONG, type ListenPlan, type ListenStep } from '../domain/quranSettings';
 import { saveAyah, savedUri } from './recitationCache';
@@ -304,6 +305,7 @@ export function expoQueuePort(): QueuePort {
   };
   const media = (now: NowPlaying) => {
     const bg = now.background;
+    clipVoice.hush();
     setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: bg, interruptionMode: bg ? 'doNotMix' : 'duckOthers' }).catch(() => undefined);
     if (!list) return;
     const meta = { title: now.title, artist: now.artist };

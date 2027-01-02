@@ -1,0 +1,67 @@
+name: iPhone TestFlight
+
+# The signed app, sent to TestFlight (never to the App Store's review, and never to the public: that is Mohamed's word
+# and the account holder's page). Runs only on dev-ios and only for a commit whose message says [testflight].
+#
+# The environment «apple» on GitHub, open to dev-ios alone, holds what the account's owner puts there himself:
+#   ASC_KEY_ID, ASC_ISSUER_ID   of a team key from App Store Connect, with the Admin role (it makes the certificates)
+#   ASC_KEY                     the text of its .p8 file
+#   APPLE_TEAM_ID               ten letters and digits, from developer.apple.com, Membership
+on:
+  push:
+    branches: [dev-ios]
+
+permissions:
+  contents: read
+
+concurrency: { group: ios-testflight, cancel-in-progress: false }
+
+jobs:
+  testflight:
+    if: contains(github.event.head_commit.message, '[testflight]')
+    runs-on: xcode-27
+    timeout-minutes: 120
+    environment: apple
+    env:
+      APP_PLATFORM: ios
+      APP_BUILD: ${{ github.run_number }}
+      EXPO_NO_TELEMETRY: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Generate the native iPhone project
+        run: |
+          bash scripts/ios/onnxruntime.sh
+          npx expo prebuild --platform ios --no-install
+          cd ios && pod install
+      - name: Sign, archive and send
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY TEAM; do [ -n "${!v}" ] || { echo "$v is not set in the environment «apple»"; exit 1; }; done
+          KEY="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$KEY"' EXIT
+          (umask 077; printf '%s\n' "$ASC_KEY" > "$KEY")
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          cd ios
+          WS=$(ls -d *.xcworkspace)
+          set -o pipefail
+          xcodebuild -workspace "$WS" -scheme "${WS%.xcworkspace}" -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/app.xcarchive" DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic "${AUTH[@]}" archive 2>&1 | xcbeautify --quiet
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>testFlightInternalTestingOnly</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/app.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/out" "${AUTH[@]}" 2>&1 | tail -40

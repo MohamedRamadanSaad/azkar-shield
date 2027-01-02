@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { alertSound } from '../../data/alertSounds';
 import { clipSound, offered, usesOf, type Clip, type ClipShelf } from '../../domain/clips';
+import { clipLikes } from '../../services/clipLikes';
 import { clipFile, dropClip, newClips, savedClips } from '../../services/clips';
 import type { Settings } from '../../domain/types';
 import { useApp } from '../../state/AppState';
@@ -40,6 +41,7 @@ export function useClips(ask: boolean) {
       const fresh = await newClips();
       if (!here.current) return;
       setShelf(fresh);
+      clipLikes.listed();
       setState('fresh');
       // One the owner took away leaves the phone too, unless an alarm uses it.
       const gone = (s: Settings) => (fresh.clips.length ? s.clips.filter((k) => !fresh.clips.some((c) => c.id === k.id) && !inUse(k, s)) : []);

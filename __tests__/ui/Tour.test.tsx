@@ -130,13 +130,13 @@ describe('the walk in the app', () => {
       await press('tour-next');
       await waitFor(() => expect(screen.getByTestId('tour-title').props.children).toBe(title), { timeout: 3000 });
     };
-    for (const title of ['بطاقات الرئيسية', 'مواقيت اليوم', 'المصحف المعلّم', 'الأربعون النووية', 'الأذكار', 'القرآن الكريم', 'المسبحة', 'حصن المسلم', 'المزيد']) await next(title);
+    for (const title of ['بطاقات الرئيسية', 'مواقيت اليوم', 'المصحف المعلّم', 'الأربعون النووية', 'الأذكار', 'القرآن الكريم', 'المسبحة', 'المكتبة الصوتية', 'المزيد']) await next(title);
     expect(screen.getByTestId('tour-text').props.children).toBe(w.stops.more);
     expect(screen.queryByTestId('more-sheet')).toBeNull();
     // «وكمان تفتح المزيد»: it opens, and every page in it that is open has its stop, in the menu's order.
-    await next('ورد الختمة');
+    await next('حصن المسلم');
     expect(screen.getByTestId('more-sheet')).toBeTruthy();
-    for (const title of ['الأحاديث', 'رياض الصالحين', 'المكتبة الإسلامية', 'طالب العلم', 'الأكاديميات والمسابقات', 'صوتيات إسلامية', 'طلب نشر كتاب', 'التقويم', 'القبلة', 'الإحصائيات', 'مكتبة المواقع الإسلامية', 'الإعدادات']) await next(title);
+    for (const title of ['ورد الختمة', 'الأحاديث', 'رياض الصالحين', 'المكتبة الإسلامية', 'طالب العلم', 'الأكاديميات والمسابقات', 'طلب نشر كتاب', 'التقويم', 'القبلة', 'الإحصائيات', 'مكتبة المواقع الإسلامية', 'الإعدادات']) await next(title);
     expect(screen.getByTestId('tour-count').props.children).toBe('٢٣ من ٢٣');
     expect(screen.getByText(w.done)).toBeTruthy();
     await press('tour-next');

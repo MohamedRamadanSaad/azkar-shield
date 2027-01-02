@@ -1,10 +1,37 @@
 {
-  "about": "What the iPhone workflow photographs: for each set a phone, the gallery's pages (scripts/screens/gallery.tsx), and the flags added to each.",
+  "about": "What the iPhone workflow photographs: for each set a phone, the gallery's pages (scripts/screens/gallery.tsx) with their flags, and the phone's text size when it is not the usual.",
   "sets": [
     {
-      "name": "first",
+      "name": "dark",
       "device": "iPhone 17",
-      "pages": "home home-light home-en azkar azkar-light misbaha hisn quran quran-plain mushaf mushaf-plain mushaf-plain-tajweed mushaf-night more settings settings-adhan qibla calendar stats wird hadith hadith-read riyadh library talib-programs academy-start about sources letters clips adhan-screen-maghrib widgets-a widgets-b widgets-c widgets-d widgets-e widgets-a-light"
+      "pages": "widgets-a widgets-b widgets-c widgets-d widgets-e widgets-a-light widgets-b-light widgets-a-alert widgets-a-night home home-times azkar-done mushaf mushaf-night mushaf-white-light mushaf-plain-tajweed mushaf-plain-tajweed-word quran quran-plain-tafsir quran-plain-listen more settings settings-adhan settings-widget settings-prealarm qibla hadith hadith-read riyadh talib talib-test talib-cert library-read clips clips-sheet tasmee-plain-live tasmee-intro tasmee-live tasmee-summary letter letter-share-1 academy-home academy-contest academy-start review-prompt onboarding"
+    },
+    {
+      "name": "small-light",
+      "device": "iPhone SE (3rd generation)",
+      "other": "iPhone 13 mini",
+      "pages": "home-light azkar-light misbaha-light hisn-light quran-plain-light mushaf-plain-light settings-light settings-adhan-light settings-end-light more-light calendar-light stats-light wird-light hadith-read-light library-light letters-light adhan-screen-maghrib-light talib-light academy-home-light clips-light"
+    },
+    {
+      "name": "large-en",
+      "device": "iPhone 17 Pro Max",
+      "pages": "home-light-en azkar-light-en misbaha-light-en hisn-light-en quran-plain-light-en mushaf-plain-light-en settings-light-en settings-adhan-light-en settings-end-light-en more-light-en calendar-light-en stats-light-en wird-light-en hadith-read-light-en library-light-en letters-light-en adhan-screen-maghrib-light-en talib-light-en academy-home-light-en clips-light-en widgets-a-en widgets-d-en"
+    },
+    {
+      "name": "fr-de",
+      "device": "iPhone 17",
+      "pages": "home-fr azkar-fr settings-fr settings-adhan-fr more-fr stats-fr calendar-fr hadith-read-fr home-de azkar-de settings-de settings-adhan-de more-de stats-de calendar-de wird-de widgets-a-de widgets-c-de"
+    },
+    {
+      "name": "pt-ur",
+      "device": "iPhone 17",
+      "pages": "home-pt azkar-pt settings-pt settings-adhan-pt more-pt stats-pt calendar-pt home-ur azkar-ur settings-ur settings-adhan-ur more-ur stats-ur calendar-ur hadith-read-ur widgets-a-ur widgets-c-ur"
+    },
+    {
+      "name": "big-text",
+      "device": "iPhone 17",
+      "size": "extra-extra-extra-large",
+      "pages": "home azkar misbaha hisn quran-plain mushaf-plain settings settings-adhan settings-end more calendar stats wird hadith-read library letters adhan-screen-maghrib talib academy-home clips"
     }
   ]
 }

@@ -1,13 +1,15 @@
 /**
- * «مختارات صوتية» heard as a list (Mohamed, 1 Jan: «زي ساوند كلاود… اقفل الموبايل وهو يظل شغال لو نزلت
+ * «المكتبة الصوتية» heard as a list (Mohamed, 1 Jan: «زي ساوند كلاود… اقفل الموبايل وهو يظل شغال لو نزلت
  * التطبيق تحت ايضا»): a clip is streamed from the site, or played from the phone when it is there, and the
  * one after it follows. One player for the whole app; it plays on with the phone locked or the app
- * left, with the phone's own media controls, and stops when its page is left. What was heard of it stays on the
+ * left, with the phone's own media controls, and from page to page (Mohamed, 2 Jan 2027: «لو روحت للرئيسية… عاوزه يظل
+ * شغال»), until he stops it, it ends, or another voice is asked for (oneVoice). What was heard of it stays on the
  * phone (expo-audio's KeptSound, up to 200 MB), and a long one goes on from where he stopped (clipPlaces).
  */
 import { createAudioPlaylist, setAudioModeAsync, type AudioPlaylist } from 'expo-audio';
 import { prayerVibration } from '../../modules/prayer-vibration';
 import { clipPlaces } from './clipPlaces';
+import { clipVoice } from './oneVoice';
 import { listenController } from './quranListen';
 
 export interface ClipTrack {
@@ -26,6 +28,8 @@ export interface ClipPlay {
   readonly length: number;
 }
 export const SILENT_CLIP: ClipPlay = { state: 'idle', track: null, at: 0, length: 0 };
+/** What a press on the phone's own player opens: the page, at what is heard (routes: parseDeepLink). */
+export const CLIP_LINK = 'muslimshield://clips';
 /** No sound this long after a clip starts: say so instead of waiting. */
 const PATIENCE = 20_000;
 
@@ -47,8 +51,9 @@ export const clipPlayer = {
 
 let list: AudioPlaylist | null = null;
 let tracks: readonly ClipTrack[] = [];
+let appName = '';
 let timer: ReturnType<typeof setTimeout> | null = null;
-/** Moves at each start and stop: a start still waiting when the page is left must not begin. */
+/** Moves at each start and stop: a start still waiting when it is stopped must not begin. */
 let turn = 0;
 /** The place a clip was asked to start from, shown until it has come there: the wave must not jump back. */
 let goal = 0;
@@ -84,6 +89,7 @@ export function stopClip(): void {
   if (had) setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => undefined);
   if (s !== SILENT_CLIP) set(SILENT_CLIP);
 }
+clipVoice.by(stopClip);
 function fail(): void {
   keepPlace(true);
   release();
@@ -94,12 +100,16 @@ const watch = () => {
   timer = setTimeout(fail, PATIENCE);
 };
 
-/** Plays the first of them from this place (0 to 1 of it), or from where he stopped in it, and the others after it. */
-export async function playClips(queue: readonly ClipTrack[], from?: number): Promise<void> {
+/**
+ * Plays the first of them from this place (0 to 1 of it), or from where he stopped in it, and the others after it. The phone's
+ * own player has the app's name for its title (Mohamed, 2 Jan 2027), and the clip's under it.
+ */
+export async function playClips(app: string, queue: readonly ClipTrack[], from?: number): Promise<void> {
   keepPlace(true);
   release();
   const mine = turn;
   tracks = queue;
+  appName = app;
   const [first] = queue;
   if (!first) return stopClip();
   // Never two voices: a recitation left playing in the background, or an alarm's sound, gives way.
@@ -119,7 +129,7 @@ export async function playClips(queue: readonly ClipTrack[], from?: number): Pro
     let index = 0;
     let began = false;
     goal = start;
-    const words = (i: number) => ({ title: queue[i].title, artist: queue[i].artist });
+    const words = (i: number) => ({ title: app, artist: queue[i].title, albumTitle: queue[i].artist, link: CLIP_LINK });
     p.addListener('playlistStatusUpdate', (st) => {
       if (list !== p) return;
       if ((st as { error?: unknown }).error) return fail();
@@ -166,7 +176,7 @@ export async function playClips(queue: readonly ClipTrack[], from?: number): Pro
 export function toggleClip(): void {
   if (s.state === 'failed') {
     const from = tracks.findIndex((t) => t.id === s.track?.id);
-    void playClips(tracks.slice(Math.max(0, from)));
+    void playClips(appName, tracks.slice(Math.max(0, from)));
   } else if (s.state === 'paused') list?.play();
   else list?.pause();
 }

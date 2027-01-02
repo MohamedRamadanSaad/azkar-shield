@@ -174,7 +174,7 @@ describe('AppShell', () => {
     expect(screen.queryByTestId('open-azkar-settings')).toBeNull();
     await fireEvent.press(screen.getByTestId('tab-more'));
     const keys = screen.getAllByTestId(/^more-[a-z]+$/).map((n) => n.props.testID).filter((k) => k !== 'more-sheet');
-    expect(keys).toEqual(['more-wird', 'more-hadith', 'more-riyadh', 'more-library', 'more-talib', 'more-academy', 'more-clips', 'more-marqoom', 'more-ask', 'more-calendar', 'more-qibla', 'more-stats', 'more-kunuz', 'more-about', 'more-share', 'more-tour', 'more-settings']);
+    expect(keys).toEqual(['more-hisn', 'more-wird', 'more-hadith', 'more-riyadh', 'more-library', 'more-talib', 'more-academy', 'more-marqoom', 'more-ask', 'more-calendar', 'more-qibla', 'more-stats', 'more-kunuz', 'more-about', 'more-share', 'more-tour', 'more-settings']);
     await fireEvent.press(screen.getByTestId('more-settings'));
     expect(screen.getByTestId('settings-screen')).toBeTruthy();
     // the whole settings, starting with the general section
@@ -213,7 +213,8 @@ describe('AppShell', () => {
   it('حصن المسلم: opens a chapter, counts, stars it, and shows it under favourites', async () => {
     const { services } = await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('home-screen');
-    await fireEvent.press(screen.getByTestId('tab-hisn'));
+    await fireEvent.press(screen.getByTestId('tab-more'));
+    await fireEvent.press(await screen.findByTestId('more-hisn'));
     expect(screen.getByTestId('hisn-list')).toBeTruthy();
     // Search ignores diacritics.
     // Design أ: the search box opens from its button in the title row.
@@ -222,14 +223,15 @@ describe('AppShell', () => {
     await fireEvent.changeText(screen.getByTestId('hisn-search'), 'دعاء الكرب');
     await fireEvent.press(screen.getByTestId('hisn-row-36'));
     expect(screen.getByTestId('hisn-arabic-chapter-title').props.children).toContain('الكَرْبِ');
-    expect(screen.getByTestId('tab-hisn').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('tab-more').props.accessibilityState.selected).toBe(true);
     await fireEvent.press(screen.getByTestId('hisn-count-0'));
     expect(screen.getByTestId('hisn-done-0')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('hisn-chapter-star'));
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hisnFavorites: [36], hisnLast: 36 })));
     await fireEvent.press(screen.getByTestId('hisn-next'));
     expect(screen.getByTestId('hisn-arabic-chapter-title').props.children).not.toContain('الكَرْبِ');
-    await fireEvent.press(screen.getByTestId('tab-hisn'));
+    await fireEvent.press(screen.getByTestId('tab-more'));
+    await fireEvent.press(await screen.findByTestId('more-hisn'));
     expect(screen.getByTestId('hisn-continue')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('hisn-tab-fav'));
     expect(screen.getByText('المفضلة (١)')).toBeTruthy();

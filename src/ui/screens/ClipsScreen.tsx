@@ -1,12 +1,12 @@
 /**
- * «مختارات صوتية» (Mohamed, 28 Dec and 1 Jan; board «clips», design ب), in «المزيد» before the settings: the sounds he
+ * «المكتبة الصوتية» (Mohamed, 28 Dec to 2 Jan; board «clips», design ب), in the bar at the foot: the sounds he
  * offers, from the panel of sabil-elmomneen.org, under the parts he names there. A clip is heard at once without bringing
  * it whole, a touch on its wave
  * goes to any moment of it, the next follows it, and it plays on with the phone locked (services/clipPlayer). The bell puts it on an
  * alarm (ClipAlarmSheet). What was heard of it stays on the phone and it goes on from there; «تحميل» brings the whole
  * of it, and then it says «متاح بلا إنترنت».
  */
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { alertSound } from '../../data/alertSounds';
 import { clipWords, groupColor, shownClips, usesOf, type Clip } from '../../domain/clips';
@@ -15,7 +15,8 @@ import { CLIP_PLAYER_TEXT } from '../../i18n/clipPlayer';
 import { comma } from '../../i18n/format';
 import { clipNews } from '../../services/clipNews';
 import { clipPlaces } from '../../services/clipPlaces';
-import { clipPlayer, playClips, seekClip, stopClip, toggleClip } from '../../services/clipPlayer';
+import { clipPlayer, playClips, seekClip, toggleClip } from '../../services/clipPlayer';
+import { clipLikes } from '../../services/clipLikes';
 import { clipUrl } from '../../services/clips';
 import { useApp } from '../../state/AppState';
 import { ClipAlarmSheet, useAlarmWords } from '../clips/ClipAlarmSheet';
@@ -28,6 +29,7 @@ import { useUi } from '../useUi';
 
 /** The play button's mark, on white over every part's colour. */
 const COVER_INK = '#14213D';
+const HEART = '#E5395F';
 
 /** What is heard and how it goes, without its place: the rows are not drawn again each half second. */
 const heard = () => {
@@ -35,12 +37,14 @@ const heard = () => {
   return track ? `${state} ${track.id}` : '';
 };
 
-export function ClipsScreen() {
+/** `show`: he came from the phone's own player; each time has its number. */
+export function ClipsScreen({ show }: { show?: number }) {
   const { settings } = useApp();
   const { t, f, lang, tokens: c } = useUi();
   const [w, p] = [t.clips, CLIP_PLAYER_TEXT[lang]];
   const { clips, groups, state, refresh, get, drop, getting, got, failed } = useClips(true);
   const alarms = useAlarmWords();
+  const hearts = useSyncExternalStore(clipLikes.subscribe, clipLikes.get);
   const [state0, current] = useSyncExternalStore(clipPlayer.subscribe, heard).split(' ');
   const [chosen, setChosen] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -48,7 +52,7 @@ export function ClipsScreen() {
   const [asking, setAsking] = useState<Clip | null>(null);
   useEffect(() => {
     void clipPlaces.load();
-    return stopClip;
+    void clipLikes.load();
   }, []);
 
   // Before him now: no longer counted on «المزيد».
@@ -57,11 +61,33 @@ export function ClipsScreen() {
   // A part that was taken away meanwhile leaves «الكل».
   const group = groups.some((g) => g.id === chosen) ? chosen : null;
   const shown = useMemo(() => shownClips(clips, group, query, lang), [clips, group, query, lang]);
+  // What is heard as he comes in is before him (Mohamed, 2 Jan 2027), until the list has come or he moves it himself. The rows
+  // are of different heights, so a place not drawn yet is come near to first.
+  const rows = useRef<FlatList<Clip>>(null);
+  const sought = useRef<string | null>(null);
+  useEffect(() => {
+    sought.current = clipPlayer.state().track?.id ?? null;
+    if (show) {
+      setChosen(null);
+      setQuery('');
+    }
+  }, [show]);
+  const settled = state === 'fresh' || state === 'offline';
+  useEffect(() => {
+    const index = sought.current ? shown.findIndex((x) => x.id === sought.current) : -1;
+    if (index > 0) rows.current?.scrollToIndex({ index, animated: false });
+    if (settled) sought.current = null;
+  }, [show, shown, settled]);
+  const near = useCallback(({ index, averageItemLength }: { index: number; averageItemLength: number }) => {
+    rows.current?.scrollToOffset({ offset: index * averageItemLength, animated: false });
+    setTimeout(() => rows.current?.scrollToIndex({ index, animated: false }), 120);
+  }, []);
   const kept = (clip: Clip) => settings.clips.find((k) => k.id === clip.id);
   /** From this place of it, or where he stopped, and the others of the page after it. */
   const start = (clip: Clip, at?: number) => {
     const from = shown.slice(shown.indexOf(clip));
     void playClips(
+      t.appName,
       from.map((x) => {
         const { name, about } = clipWords(x, lang);
         return { id: x.id, source: alertSound(x.id)?.raw ?? kept(x)?.uri ?? clipUrl(x), title: name, artist: about || w.title, secs: x.secs };
@@ -85,6 +111,8 @@ export function ClipsScreen() {
     // The app's own clip is on every phone.
     const own = alertSound(clip.id) !== null;
     const here = own || kept(clip) !== undefined;
+    const liked = hearts.mine.includes(clip.id);
+    const likes = hearts.counts[clip.id] ?? clip.likes ?? 0;
     return (
       <View testID={`clip-${clip.id}`} style={[softCard(c, 20), styles.card]}>
         <View style={[styles.cover, { backgroundColor: groupColor(clip.group) }]}>
@@ -96,7 +124,19 @@ export function ClipsScreen() {
             {about ? <Text testID={`clip-about-${clip.id}`} style={styles.about}>{about}</Text> : null}
           </View>
         </View>
-        <ClipWave id={clip.id} name={name} secs={clip.secs} wave={clip.wave} onSeek={(to) => seek(clip, to)}>
+        <ClipWave
+          id={clip.id}
+          name={name}
+          secs={clip.secs}
+          wave={clip.wave}
+          onSeek={(to) => seek(clip, to)}
+          heart={
+            <Pressable testID={`clip-like-${clip.id}`} accessibilityRole="button" accessibilityLabel={liked ? p.unlike(name) : p.like(name)} accessibilityValue={{ text: p.likes(f.num(likes)) }} accessibilityState={{ selected: liked }} onPress={() => void clipLikes.press(clip)} style={styles.use}>
+              <Icon name="heart" size={20} color={HEART} fill={liked ? HEART : 'none'} />
+              <Text testID={`clip-likes-${clip.id}`} style={[styles.useText, { color: c.ink }]}>{f.num(likes)}</Text>
+            </Pressable>
+          }
+        >
           <Pressable testID={`clip-use-${clip.id}`} accessibilityRole="button" accessibilityLabel={`${w.use}${comma(lang)}${name}`} onPress={() => setOpen(clip.id)} style={styles.use}>
             <Icon name="bell" size={18} color={c.accent} />
             <Text style={[styles.useText, { color: c.accent }]}>{w.use}</Text>
@@ -153,12 +193,17 @@ export function ClipsScreen() {
       ) : null}
       {status ? <Text testID="clips-status" accessibilityLiveRegion="polite" style={[styles.status, { color: c.muted }]}>{status}</Text> : null}
       <FlatList
+        ref={rows}
         testID="clips-screen"
+        onScrollToIndexFailed={near}
+        onScrollBeginDrag={() => {
+          sought.current = null;
+        }}
         data={shown}
         keyExtractor={(x) => x.id}
         renderItem={({ item }) => row(item)}
         // Everything a row shows besides its clip.
-        extraData={[state0, current, getting, got, failed, settings, c, lang]}
+        extraData={[hearts, state0, current, getting, got, failed, settings, c, lang]}
         keyboardShouldPersistTaps="handled"
         initialNumToRender={6}
         windowSize={7}

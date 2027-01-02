@@ -90,6 +90,8 @@ export const ICONS = {
   palette: 'M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-.6-.3-1-.6-1.4-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3zM7.5 12a1 1 0 1 0 0 .01M10 7.5a1 1 0 1 0 0 .01M14.5 7.5a1 1 0 1 0 0 .01M17 11a1 1 0 1 0 0 .01',
   // «مكتبة المواقع الإسلامية» and its sections (Tabler icons, MIT).
   world: 'M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0M3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 0 0 0 18M12.5 3a17 17 0 0 1 0 18',
+  /** «المكتبة الصوتية» (Mohamed, 2 Jan 2027, design ج): the headphones around a cloud with a wave of sound; the cloud and the cups are in LAYERS. */
+  cloudSound: 'M3.3 12.4V11.2a8.7 8.7 0 0 1 17.4 0v1.2M8.6 12.8v2.2M10.9 11.6v4.6M13.2 12.3v3.2M15.4 13.1v1.6',
   headphones: 'M4 15a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-1a2 2 0 0 1 -2 -2l0 -3M15 15a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-1a2 2 0 0 1 -2 -2l0 -3M4 15v-3a8 8 0 0 1 16 0v3',
   book: 'M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12M19 16h-12a2 2 0 0 0 -2 2M9 8h6',
   quote: 'M10 11h-4a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h3a1 1 0 0 1 1 1v6c0 2.667 -1.333 4.333 -4 5M19 11h-4a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h3a1 1 0 0 1 1 1v6c0 2.667 -1.333 4.333 -4 5',
@@ -123,6 +125,14 @@ export const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
+/** What an icon has besides its lines: a soft shape behind them, and filled ones over it. */
+const LAYERS: Partial<Record<IconName, { readonly soft: string; readonly solid: string }>> = {
+  cloudSound: {
+    soft: 'M7.73 18.52c-2.06 0 -3.73 -1.61 -3.73 -3.59c0 -1.98 1.67 -3.59 3.73 -3.59c0.31 -1.41 1.44 -2.56 2.94 -3.02c1.5 -0.46 3.16 -0.15 4.36 0.8c1.19 0.95 1.73 2.41 1.42 3.82h0.79c1.53 0 2.77 1.25 2.77 2.79c0 1.54 -1.24 2.79 -2.77 2.79h-9.5z',
+    solid: 'M3.7 12.6h.4a2.1 2.1 0 0 1 2.1 2.1v3.2a2.1 2.1 0 0 1 -2.1 2.1h-.4a2.1 2.1 0 0 1 -2.1 -2.1v-3.2a2.1 2.1 0 0 1 2.1 -2.1zM19.9 12.6h.4a2.1 2.1 0 0 1 2.1 2.1v3.2a2.1 2.1 0 0 1 -2.1 2.1h-.4a2.1 2.1 0 0 1 -2.1 -2.1v-3.2a2.1 2.1 0 0 1 2.1 -2.1z',
+  },
+};
+
 interface Props {
   name: IconName;
   size?: number;
@@ -133,9 +143,12 @@ interface Props {
 }
 
 export function Icon({ name, size = 24, color, strokeWidth = 2, fill = 'none', testID }: Props) {
+  const layers = LAYERS[name];
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" testID={testID}>
-      <Path d={ICONS[name]} fill={fill} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+      {layers ? <Path d={layers.soft} fill={color} fillOpacity={0.4} /> : null}
+      {layers ? <Path d={layers.solid} fill={color} /> : null}
+      <Path d={ICONS[name]} fill={fill} stroke={color} strokeWidth={layers ? 1.7 : strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }

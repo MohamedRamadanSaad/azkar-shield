@@ -21,7 +21,7 @@ import { SUNNAH_HADITH, type SunnahKey } from '../domain/sunnah';
  * The bottom bar. Calendar and stats open from «المزيد» (Mohamed, 29 Nov); the
  * qibla moved there too when «الأحاديث» joined the bar beside حصن المسلم (30 Nov).
  */
-export type TabKey = 'home' | 'azkar' | 'misbaha' | 'hisn' | 'quran' | 'more';
+export type TabKey = 'home' | 'azkar' | 'misbaha' | 'clips' | 'quran' | 'more';
 export type Route =
   | { name: 'home' }
   | { name: 'azkar'; kind: SessionKind; essential?: boolean; at?: number }
@@ -62,7 +62,7 @@ export type Route =
   | { name: 'libraryRead'; id: number; at: number; block?: number; y?: number; n?: number; back: Route }
   | { name: 'academy'; view: AcademyView; back: Route }
   | { name: 'about' }
-  | { name: 'clips' }
+  | { name: 'clips'; show?: number }
   /** «بريد درع المسلم»: its cards, everything before, and an article. */
   | { name: 'letters' }
   | { name: 'lettersAll' }
@@ -140,8 +140,6 @@ export function parentOf(route: Route, bookOf: (page: number) => number): Route 
 /** The tab a page lights up. */
 export function tabOf(r: Route): TabKey {
   switch (r.name) {
-    case 'hisnChapter':
-      return 'hisn';
     case 'sleep':
       return 'misbaha';
     case 'quran':
@@ -163,6 +161,9 @@ export function tabOf(r: Route): TabKey {
     case 'letter':
       return 'home';
     case 'settings':
+    // In «القراءة» of «المزيد» since 2 Jan 2027, its place in the bar given to the sounds (Mohamed).
+    case 'hisn':
+    case 'hisnChapter':
     case 'hadith':
     case 'hadithCat':
     case 'nawawi':
@@ -185,7 +186,6 @@ export function tabOf(r: Route): TabKey {
     case 'libraryRead':
     case 'academy':
     case 'about':
-    case 'clips':
       return 'more';
     default:
       return r.name;
@@ -310,7 +310,7 @@ export function openTalibTarget(target: string, settings: Settings, today: strin
 }
 
 /** The app's links: the wird widget's muslimshield://wird and the adhan alarm's muslimshield://adhan/<prayer>. */
-export function parseDeepLink(url: string | null | undefined): { readonly wird: boolean; readonly adhan: PrayerId | null; readonly azkar?: SessionKind; readonly circle?: string; readonly cup?: true; readonly talib?: string } {
+export function parseDeepLink(url: string | null | undefined): { readonly wird: boolean; readonly adhan: PrayerId | null; readonly azkar?: SessionKind; readonly circle?: string; readonly cup?: true; readonly talib?: string; readonly clips?: true } {
   if (!url) return { wird: false, adhan: null };
   const adhan = /^muslimshield:\/\/adhan\/(fajr|dhuhr|asr|maghrib|isha)/.exec(url);
   // The prayer widgets' shield and azkar lines (20 Dec): muslimshield://azkar/m or /e.
@@ -319,7 +319,7 @@ export function parseDeepLink(url: string | null | undefined): { readonly wird: 
   const talib = /^muslimshield:\/\/talib(?:\/([a-z0-9]{1,16}))?$/.exec(url);
   // An academy's invitation, from its page on the site (sabil-elmomneen.org/join/<code>).
   const circle = /^muslimshield:\/\/circle\/([A-Za-z0-9]{6})\b/.exec(url);
-  return { wird: /^muslimshield:\/\/wird/.test(url), adhan: adhan ? (adhan[1] as PrayerId) : null, ...(azkar ? { azkar: azkar[1] as SessionKind } : {}), ...(circle ? { circle: circle[1].toUpperCase() } : {}), ...(/^muslimshield:\/\/cup\b/.test(url) ? { cup: true as const } : {}), ...(talib ? { talib: talib[1] ? `talib:${talib[1]}` : 'talib' } : {}) };
+  return { wird: /^muslimshield:\/\/wird/.test(url), adhan: adhan ? (adhan[1] as PrayerId) : null, ...(azkar ? { azkar: azkar[1] as SessionKind } : {}), ...(circle ? { circle: circle[1].toUpperCase() } : {}), ...(/^muslimshield:\/\/cup\b/.test(url) ? { cup: true as const } : {}), ...(talib ? { talib: talib[1] ? `talib:${talib[1]}` : 'talib' } : {}), ...(/^muslimshield:\/\/clips\b/.test(url) ? { clips: true as const } : {}) };
 }
 
 /** What a shortcut of «وصول سريع» opens; a book that is on the phone opens where he stopped in it. */

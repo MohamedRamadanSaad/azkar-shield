@@ -133,7 +133,7 @@ export function useNotificationTargets(opens: AzkarOpenSource | undefined, toNud
 /**
  * The wird widget opens muslimshield://wird (cold start included), and gives way to the tapping
  * azkar; the alarm at the adhan opens muslimshield://adhan/<prayer> («إظهار شاشة الأذان»); an academy's
- * invitation opens muslimshield://circle/<code>.
+ * invitation opens muslimshield://circle/<code>; the phone's own player opens muslimshield://clips.
  */
 export function useAppLinks(toNudge: () => boolean, setRoute: (r: Route) => void, showAdhan: (p: PrayerId) => void, openCircle: (code: string) => void, openTalib: (target: string) => void): void {
   const talib = useRef(openTalib);
@@ -146,6 +146,7 @@ export function useAppLinks(toNudge: () => boolean, setRoute: (r: Route) => void
       if (link.adhan) showAdhan(link.adhan);
       if (link.circle) openCircle(link.circle);
       if (link.cup) setRoute({ name: 'home' });
+      if (link.clips) setRoute({ name: 'clips', show: Date.now() });
       if (link.talib && !toNudge()) talib.current(link.talib);
     };
     Linking.getInitialURL().then(open).catch(() => undefined);

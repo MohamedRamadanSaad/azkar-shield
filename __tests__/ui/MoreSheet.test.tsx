@@ -265,11 +265,10 @@ describe('«المزيد» motion', () => {
     expect(shownKeys()).toHaveLength(NINE.length);
   });
 
-  it('says how many clips are new on «صوتيات إسلامية», until the page is opened (Mohamed, 2 Jan)', async () => {
+  it('says how many clips are new on «المكتبة الصوتية» in the bar, until the page is opened (Mohamed, 2 Jan)', async () => {
     const number = jest.spyOn(clipNews, 'get').mockReturnValue(3);
     await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
-    await fireEvent.press(await screen.findByTestId('tab-more'));
-    expect(within(await screen.findByTestId('more-clips-badge')).getByText('٣')).toBeTruthy();
+    expect(within(await screen.findByTestId('tab-clips-count')).getByText('٣')).toBeTruthy();
     number.mockRestore();
   });
 });

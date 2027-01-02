@@ -34,9 +34,9 @@ describe('page transitions (option «أ»)', () => {
   it('a tab fades, a page opened slides from the left in Arabic, and back from the right', async () => {
     await shell();
     await screen.findByTestId('home-screen');
-    await fireEvent.press(screen.getByTestId('tab-hisn'));
+    await fireEvent.press(screen.getByTestId('tab-more'));
+    await fireEvent.press(await screen.findByTestId('more-hisn'));
     await screen.findByTestId('hisn-row-1');
-    expect(startX()).toBe(0);
     await fireEvent.press(screen.getByTestId('hisn-row-1'));
     await screen.findByTestId('hisn-chapter');
     expect(startX()).toBe(-SCREEN_SHIFT);
@@ -50,10 +50,10 @@ describe('page transitions (option «أ»)', () => {
     await screen.findByTestId('home-screen');
     await act(async () => {
       fireEvent.press(screen.getByTestId('tab-misbaha'));
-      fireEvent.press(screen.getByTestId('tab-hisn'));
+      fireEvent.press(screen.getByTestId('tab-clips'));
     });
-    expect(await screen.findByTestId('hisn-row-1')).toBeTruthy();
-    expect(screen.getByTestId('tab-hisn').props.accessibilityState.selected).toBe(true);
+    expect(await screen.findByTestId('clips-screen')).toBeTruthy();
+    expect(screen.getByTestId('tab-clips').props.accessibilityState.selected).toBe(true);
     expect(await pressBack()).toBe(true);
     expect(screen.getByTestId('tab-misbaha').props.accessibilityState.selected).toBe(true);
   });

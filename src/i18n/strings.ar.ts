@@ -43,7 +43,7 @@ const JUZ_ORDINAL_AR_GEN = (n: number) => (JUZ_ORDINAL_AR[n - 1] ?? fmt('ar').nu
 
 export const ar = {
   appName: 'درع المسلم',
-  tabs: { home: 'الرئيسية', azkar: 'الأذكار', misbaha: 'المسبحة', hisn: 'حصن المسلم', hisnTab: 'حصن المسلم', hadith: 'الأحاديث', quran: 'القرآن الكريم', stats: 'الإحصائيات', qibla: 'القبلة', calendar: 'التقويم', more: 'المزيد', settings: 'الإعدادات' },
+  tabs: { home: 'الرئيسية', azkar: 'الأذكار', misbaha: 'المسبحة', hisn: 'حصن المسلم', hadith: 'الأحاديث', quran: 'القرآن الكريم', stats: 'الإحصائيات', qibla: 'القبلة', calendar: 'التقويم', more: 'المزيد', settings: 'الإعدادات' },
   prayers: { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' } as Record<TimeId, string>,
   methods: {
     ummalqura: 'أم القرى',
@@ -1172,9 +1172,9 @@ export const ar = {
   },
   academy: 'الأكاديميات والمسابقات',
   marqoom: { title: 'مرقوم', soon: 'قريبًا' },
-  /** «صوتيات إسلامية» (28 Dec). */
+  /** Named by Mohamed on 2 Jan 2027 (before: «صوتيات إسلامية»). */
   clips: {
-    title: 'صوتيات إسلامية',
+    title: 'المكتبة الصوتية',
     lead: 'مقاطع صوتية اخترناها لك: استمع إليها، واجعل ما يعجبك منها منبهًا قبل الصلاة أو لتذكير الأذكار.',
     refresh: 'تحميل الجديد',
     loading: 'جارٍ تحميل القائمة…',
@@ -1436,8 +1436,8 @@ export const ar = {
       less: 'دقيقة أقل',
       more: 'دقيقة أكثر',
       sound: 'الصوت',
-      sounds: { adhan: 'الأذان', takbir: 'تكبير', suggested: 'صوتيات إسلامية', ringtone: 'رنة من الهاتف', file: 'ملف صوتي' },
-      soundHints: { adhan: 'صوت المؤذن المختار في الإعدادات', takbir: 'أول تكبيرتين بصوت المؤذن المختار', suggested: 'من صفحة «صوتيات إسلامية» في قائمة المزيد', ringtone: 'تُختار من نغمات الهاتف', file: 'من ملفات الهاتف' },
+      sounds: { adhan: 'الأذان', takbir: 'تكبير', suggested: 'المكتبة الصوتية', ringtone: 'رنة من الهاتف', file: 'ملف صوتي' },
+      soundHints: { adhan: 'صوت المؤذن المختار في الإعدادات', takbir: 'أول تكبيرتين بصوت المؤذن المختار', suggested: 'من «المكتبة الصوتية» في الشريط السفلي', ringtone: 'تُختار من نغمات الهاتف', file: 'من ملفات الهاتف' },
       notPicked: 'لم يُختر بعد',
       pick: 'اختيار',
       duration: 'مدة التشغيل',

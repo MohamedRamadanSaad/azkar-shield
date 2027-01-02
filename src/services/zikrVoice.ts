@@ -5,6 +5,7 @@
  * What is not on the phone yet comes first, and it reads when all of it is here (30 Dec).
  */
 import { createAudioPlayer, createAudioPlaylist, setAudioModeAsync, type AudioPlayer, type AudioPlaylist } from 'expo-audio';
+import { clipVoice } from './oneVoice';
 import { bringVoices, voiceHere, voicesToCome } from './azkarVoiceFiles';
 import { listenController } from './quranListen';
 
@@ -86,6 +87,7 @@ async function ready(background: boolean): Promise<boolean> {
   // A recitation left playing in the background gives way: never two voices.
   const quran = listenController();
   if (quran.state().active) quran.stop();
+  clipVoice.hush();
   await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: background, interruptionMode: 'doNotMix' }).catch(() => undefined);
   return turn === mine;
 }

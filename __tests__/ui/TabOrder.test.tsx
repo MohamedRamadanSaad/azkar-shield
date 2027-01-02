@@ -8,9 +8,9 @@ import { at, renderWithApp } from '../helpers';
 
 it('stands the tabs in Mohamed’s order, by their full names (26 Dec)', async () => {
   await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, { now: at(16, 0) });
-  expect(screen.getAllByRole('tab').map((x) => x.props.accessibilityLabel)).toEqual(['الرئيسية', 'الأذكار', 'القرآن الكريم', 'المسبحة', 'حصن المسلم', 'المزيد']);
+  expect(screen.getAllByRole('tab').map((x) => x.props.accessibilityLabel)).toEqual(['الرئيسية', 'الأذكار', 'القرآن الكريم', 'المسبحة', 'المكتبة الصوتية', 'المزيد']);
   expect(screen.getByTestId('tab-quran')).toHaveTextContent('القرآن الكريم');
-  expect(screen.getByTestId('tab-hisn')).toHaveTextContent('حصن المسلم');
+  expect(screen.getByTestId('tab-clips')).toHaveTextContent('المكتبة الصوتية');
 });
 
 it.each([true, false])('puts the pill in the middle of the chosen tab, whatever its width (rtl %s)', async (rtl) => {

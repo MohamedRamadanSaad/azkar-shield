@@ -17,7 +17,7 @@ export const SLEEP_COLOR = '#5B3FB5';
 const SECTIONS: Readonly<Record<QuickSectionId, readonly [IconName, string]>> = {
   morning: ['sun', '#B86A05'], evening: ['moon', '#33407F'], misbaha: ['misbaha', '#7443E0'], wird: ['quran', '#15803D'], riyadh: ['riyadh', '#4D7C0F'], hadith: ['hadith', SECTION_COLORS.hadith],
   nawawi: ['scroll', SECTION_COLORS.hadith], library: ['books', '#6A4BC4'], talib: ['book', SECTION_COLORS.talib], academy: ['school', SECTION_COLORS.academy], calendar: ['calendar', '#DC2626'], qibla: ['qibla', '#0F766E'],
-  stats: ['stats', '#4F46E5'], clips: ['headphones', SECTION_COLORS.clips], kunuz: ['world', SECTION_COLORS.kunuz],
+  stats: ['stats', '#4F46E5'], clips: ['cloudSound', SECTION_COLORS.clips], kunuz: ['world', SECTION_COLORS.kunuz],
 };
 
 export interface QuickLook {

@@ -16,8 +16,16 @@ for kind in app gallery; do
   codesign --force --sign - --preserve-metadata=entitlements "work/$kind.app"
 done
 xcrun simctl list runtimes | tail -5
-TYPE=$(xcrun simctl list devicetypes | grep -F "$DEVICE (" | head -1 | sed -E 's/.*\((com\.apple[^)]*)\).*/\1/')
-ID=$(xcrun simctl create shots "$TYPE")
+xcrun simctl list devicetypes | grep iPhone | tail -30
+# The gallery's day is Riyadh's.
+sudo systemsetup -settimezone Asia/Riyadh >/dev/null 2>&1 || sudo ln -sf /var/db/timezone/zoneinfo/Asia/Riyadh /etc/localtime
+# The newest system does not run on every phone: the set's other phone is taken then.
+for d in "$DEVICE" "$(field other)" "iPhone 17"; do
+  TYPE=$(xcrun simctl list devicetypes | grep -F "$d (com" | head -1 | sed -E 's/.*\((com\.apple[^)]*)\).*/\1/')
+  [ -n "$d" ] && [ -n "$TYPE" ] && xcrun simctl create shots "$TYPE" > work/id 2>/dev/null && break
+done
+echo "$d"
+ID=$(cat work/id)
 xcrun simctl boot "$ID"
 xcrun simctl bootstatus "$ID" -b >/dev/null
 xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 || true

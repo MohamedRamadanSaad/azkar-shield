@@ -17,7 +17,9 @@ globalThis.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
   onScheduleFiberRoot: () => undefined,
 };
 
-const { Settings } = require('react-native');
+const { Alert, Settings } = require('react-native');
+// A page that fails says why in its picture.
+global.ErrorUtils.setGlobalHandler((e) => Alert.alert('خطأ', `${e && e.message}\n${String((e && e.stack) || '').slice(0, 600)}`));
 const shot = String(Settings.get('shot') || 'home');
 
 const find = (id) => {

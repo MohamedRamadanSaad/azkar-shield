@@ -18,6 +18,8 @@ export interface Clip {
   readonly wave?: string;
   /** Where its sound is, when the site keeps it in the store (Mohamed, 1 Jan 2027); otherwise the site itself gives it. */
   readonly url?: string;
+  /** How many phones have put a heart on it. */
+  readonly likes?: number;
 }
 /** A part of the list, named in the panel. */
 export interface ClipGroup {
@@ -44,7 +46,8 @@ function cleanClip(raw: unknown): Clip | null {
   const group = text(o.group, 32);
   const wave = text(o.wave, 64);
   const url = text(o.url, 300);
-  return { id, name, about: text(o.about, 200), secs: typeof o.secs === 'number' && o.secs > 0 ? Math.round(o.secs) : 0, type: text(o.type, 20), ...(group ? { group } : {}), ...(/^[0-9a-f]{64}$/.test(wave) ? { wave } : {}), ...(/^https:\/\/[^\s]+$/.test(url) ? { url } : {}) };
+  const likes = Number.isInteger(o.likes) && (o.likes as number) > 0 ? (o.likes as number) : 0;
+  return { id, name, about: text(o.about, 200), secs: typeof o.secs === 'number' && o.secs > 0 ? Math.round(o.secs) : 0, type: text(o.type, 20), ...(group ? { group } : {}), ...(/^[0-9a-f]{64}$/.test(wave) ? { wave } : {}), ...(/^https:\/\/[^\s]+$/.test(url) ? { url } : {}), ...(likes ? { likes } : {}) };
 }
 export const cleanClips = (raw: unknown): Clip[] => (Array.isArray(raw) ? raw.flatMap((x) => cleanClip(x) ?? []) : []);
 

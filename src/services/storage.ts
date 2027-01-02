@@ -6,6 +6,7 @@ import { DEFAULT_MISBAHA, sanitizeMisbaha, type MisbahaState } from '../domain/m
 import { sleepOf, type SleepProgress } from '../domain/sleepAzkar';
 import { mergeSettings } from '../domain/settings';
 import type { ProgressState, Settings } from '../domain/types';
+import { asItIsNow } from './iphonePaths';
 
 export const STORAGE_KEYS = {
   progress: 'azkar.progress.v1',
@@ -17,7 +18,7 @@ export const STORAGE_KEYS = {
 async function readJson(key: string): Promise<unknown> {
   try {
     const raw = await AsyncStorage.getItem(key);
-    return raw ? JSON.parse(raw) : undefined;
+    return raw ? JSON.parse(asItIsNow(raw)) : undefined;
   } catch {
     return undefined;
   }

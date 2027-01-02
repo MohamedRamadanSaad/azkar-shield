@@ -1,7 +1,7 @@
 /**
  * Bottom navigation: icon + label per tab, and a soft pill that glides to the
  * selected tab (native-driver spring). Follows the theme and dark mode.
- * A tab is as wide as its name needs and the rest is shared out, so «القرآن الكريم» and «حصن المسلم» stand
+ * A tab is as wide as its name needs and the rest is shared out, so «القرآن الكريم» stands
  * whole beside the short ones (Mohamed, 26 Dec).
  */
 import { memo, useEffect, useRef, useState } from 'react';
@@ -15,13 +15,13 @@ import { spot } from '../tour/spots';
 export interface TabItem<K extends string> {
   key: K;
   label: string;
-  /** A shorter label shown under the icon when the full one would not fit («الحصن»); `label` stays its spoken name. */
-  short?: string;
   icon: IconName;
   /** The section's colour (design ب): the icon in it, and the selected pill filled with it. */
   color?: string;
   /** Something new inside (رياض الصالحين in «المزيد»): a small dot on the icon. */
   dot?: boolean;
+  /** How many new things are inside: a small number on the icon. */
+  count?: string;
 }
 
 interface Props<K extends string> {
@@ -110,7 +110,7 @@ function TabBarView<K extends string>({ items, active, onChange, tokens, rtl, bo
             testID={`tab-${item.key}`}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            accessibilityLabel={item.label}
+            accessibilityLabel={item.count ? `${item.label} ${item.count}` : item.label}
             onPress={() => onChange(item.key)}
             onLayout={(e) => {
               const { x: at, width: w } = e.nativeEvent.layout;
@@ -128,10 +128,15 @@ function TabBarView<K extends string>({ items, active, onChange, tokens, rtl, bo
                   <Icon name={item.icon} size={22} color={colorOf(item) ?? (selected ? tokens.accent : tokens.muted)} strokeWidth={2.1} />
                 )}
                 {item.dot ? <View testID={`tab-${item.key}-dot`} style={[styles.dot, { backgroundColor: '#E5484D', borderColor: tokens.card }]} /> : null}
+                {item.count ? (
+                  <View testID={`tab-${item.key}-count`} style={[styles.count, { backgroundColor: '#C9353B', borderColor: tokens.card }]}>
+                    <Text allowFontScaling={false} style={styles.countText}>{item.count}</Text>
+                  </View>
+                ) : null}
               </View>
             </View>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} maxFontSizeMultiplier={1.1} style={[styles.label, { color: selected ? tokens.ink : tokens.muted }, selected && styles.labelOn]}>
-              {item.short ?? item.label}
+              {item.label}
             </Text>
           </Pressable>
         );
@@ -149,6 +154,8 @@ const styles = StyleSheet.create({
   tab: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 44, minHeight: 52, alignItems: 'center', justifyContent: 'flex-start', gap: 4 },
   iconWrap: { alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: -4, end: -7, width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
+  count: { position: 'absolute', top: -7, start: 13, minWidth: 19, height: 19, borderRadius: 10, borderWidth: 2, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
+  countText: { fontFamily: FONTS.bold, fontSize: 10, lineHeight: 15, color: '#FFFFFF' },
   iconBox: { height: PILL_H, alignItems: 'center', justifyContent: 'center' },
   // Stretched to the tab's width so a long label (French «Calendrier») shrinks to fit instead of spilling.
   // A 1 dp side margin (was 2): at 320 dp with large text «Citadelle», «Fortaleza» and «Tasbeeh» keep

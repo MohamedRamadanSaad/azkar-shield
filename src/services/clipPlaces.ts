@@ -1,5 +1,5 @@
 /**
- * Where he stopped in each long clip of «صوتيات إسلامية» (Mohamed, 1 Jan 2027: «يسيف عنده لحد الحته اللي هو سامع عندها»):
+ * Where he stopped in each long clip of «المكتبة الصوتية» (Mohamed, 1 Jan 2027: «يسيف عنده لحد الحته اللي هو سامع عندها»):
  * played again, it goes on from there. A short one always starts from its beginning.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';

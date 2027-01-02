@@ -8,6 +8,7 @@ import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import type { TasmeeRecord } from '../../../domain/tasmee';
 import { pageOf } from '../../../domain/wird';
 import { audioFile, EXPORT_FOLDER, exportRecording, hasRecording, readTimeline, removeRecording, timeOfAyah, wordAtTime, type TimelineStep } from '../../../services/tasmeeRecordings';
+import { clipVoice } from '../../../services/oneVoice';
 
 export interface PlayState {
   rec: TasmeeRecord;
@@ -57,6 +58,7 @@ export function useRecordingPlayer(opts: {
     if (!rec.id || !hasRecording(rec.id)) return;
     close();
     opts.beforeOpen(rec);
+    clipVoice.hush();
     const tl = readTimeline(rec.id);
     if (pageOf(rec.from) !== page) goToPage(pageOf(rec.from));
     try {
