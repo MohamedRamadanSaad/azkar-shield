@@ -71,7 +71,9 @@ describe('المنبّه قبل الصلاة', () => {
     expect(n).toBe(ids.length);
     const items = sink.scheduleAlarms.mock.calls[0][0];
     expect(items.length).toBeGreaterThan(0);
-    expect(items.every((i: { id: string }) => i.id.endsWith(':asr:pre'))).toBe(true);
+    // The adhans beside it are the app's to play too (2 Jan 2027).
+    expect(items.filter((i: { open?: string }) => i.open !== 'adhan').every((i: { id: string }) => i.id.endsWith(':asr:pre'))).toBe(true);
+    expect(items.some((i: { id: string }) => i.id.endsWith(':asr:pre'))).toBe(true);
   });
 
   it('times each day\'s alarm from that day\'s prayer time, which moves day by day (Mohamed, 14 Dec)', () => {
