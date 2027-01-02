@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
@@ -16,6 +17,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
+import android.util.Log
 import org.json.JSONObject
 
 /**
@@ -28,6 +31,10 @@ import org.json.JSONObject
  * lasts seconds; Mohamed, 15 Dec: «النوتيفيكيشن لما بتظهر بتختفي بسرعة»). When the sound
  * ends by itself, a quiet copy of it stays in the notification shade until swiped away.
  * Tapping «إيقاف» (or the app stopping it) leaves nothing behind: the user has seen it.
+ *
+ * The adhan plays here too, not as its notification's sound (Mohamed, 2 Jan 2027: «لو وصل أي إشعار بيقف»):
+ * Android has one sound for all notifications, and any that arrives takes it. It stays as quiet as a
+ * notification would be (`soft`): the notifications' volume, and nothing on silent, in «عدم الإزعاج» or in a call.
  *
  * Any volume or headset button stops it too, and so does swiping its notification away (Mohamed,
  * 25 Dec: «لو ضغطت على أي زر… يقفل الصوت علطول… وكذلك لو حذفت النوتيفيكشن»). An adhan or an
@@ -44,6 +51,9 @@ class AlarmSoundService : Service() {
   private var shownId = ""
   /** Only the alarm before a prayer: an adhan and an azkar reminder have their own notification from the schedule. */
   private var leaveCopyAfter = false
+  private var soft = false
+  private var focus: AudioFocusRequest? = null
+  private val audio by lazy { getSystemService(Context.AUDIO_SERVICE) as AudioManager }
   private val press by lazy { PressToStop(this, "AlarmSound", anyVolume = false) { stop(this) } }
 
   /** The schedule's notification of what is playing now: once seen, its going means it was swiped away. */
@@ -57,6 +67,10 @@ class AlarmSoundService : Service() {
         return
       }
       ownSeen = ownSeen || shown
+      if (soft && !besideCall()) {
+        stop(this@AlarmSoundService)
+        return
+      }
       handler.postDelayed(this, WATCH_MS)
     }
   }
@@ -79,19 +93,22 @@ class AlarmSoundService : Service() {
     shownBody = item.optString("body", "")
     shownId = item.optString("id", shownTitle)
     leaveCopyAfter = item.optString("open").isEmpty()
-    startInForeground(shownTitle, shownBody)
+    soft = item.optBoolean("soft")
+    startInForeground(shownTitle, shownBody, item.optString("stop").ifEmpty { "إيقاف" })
     release()
     try {
+      val usage = if (soft) asNotified(this, item) ?: AudioAttributes.USAGE_NOTIFICATION else AudioAttributes.USAGE_ALARM
       val mp = try {
-        prepared(item.optString("kind") == "raw", item.optString("source"))
+        prepared(item.optString("kind") == "raw", item.optString("source"), usage)
       } catch (e: Exception) {
         // The file is gone (a clip kept on another phone): the takbir sounds, not silence.
         val fallback = item.optString("fallback")
         if (fallback.isEmpty()) throw e
-        prepared(true, fallback)
+        prepared(true, fallback, usage)
       }
       mp.setOnCompletionListener { stopSelf() }
       mp.setOnErrorListener { _, _, _ -> stopSelf(); true }
+      if (soft) takeFocus(usage)
       mp.start()
       player = mp
       current = item.toString()
@@ -107,10 +124,11 @@ class AlarmSoundService : Service() {
   }
 
   /** The player with its sound ready; it throws when the sound cannot be opened. */
-  private fun prepared(raw: Boolean, source: String): MediaPlayer {
+  private fun prepared(raw: Boolean, source: String, usage: Int): MediaPlayer {
     val mp = MediaPlayer()
     try {
-      mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+      mp.setAudioAttributes(AudioAttributes.Builder().setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+      if (soft) mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK)
       if (raw) {
         val id = resources.getIdentifier(source, "raw", packageName)
         if (id == 0) throw IllegalArgumentException("no raw sound $source")
@@ -124,6 +142,32 @@ class AlarmSoundService : Service() {
       mp.release()
       throw e
     }
+  }
+
+  /** What else plays is lowered under the adhan, as under a notification's sound; another notification only sounds beside it. */
+  private fun takeFocus(usage: Int) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    dropFocus()
+    focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+      .setAudioAttributes(AudioAttributes.Builder().setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+      .build().also { runCatching { audio.requestAudioFocus(it) } }
+  }
+
+  private fun dropFocus() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) focus?.let { runCatching { audio.abandonAudioFocusRequest(it) } }
+    focus = null
+  }
+
+  /** Waits while the phone rings, and goes on if nobody answers; false once he speaks. */
+  private fun besideCall(): Boolean {
+    val mode = audio.mode
+    if (inCall(mode)) return false
+    runCatching {
+      player?.let {
+        if (mode == AudioManager.MODE_RINGTONE) { if (it.isPlaying) it.pause() } else if (!it.isPlaying) it.start()
+      }
+    }
+    return true
   }
 
   /** From now a press, or its own notification swiped away, stops the sound. */
@@ -148,6 +192,7 @@ class AlarmSoundService : Service() {
     handler.removeCallbacks(stopper)
     handler.removeCallbacks(watchOwn)
     release()
+    dropFocus()
     if (!stoppedByUser && leaveCopyAfter && shownTitle.isNotEmpty()) leaveCopy()
     stoppedByUser = false
     super.onDestroy()
@@ -166,14 +211,23 @@ class AlarmSoundService : Service() {
     player = null
   }
 
-  private fun startInForeground(title: String, body: String) {
+  /** Beside a notification of its own (an adhan, an azkar reminder) this one only carries the stop button: no pop-up, no words again. */
+  private fun startInForeground(title: String, body: String, stopWord: String) {
+    val channel = if (leaveCopyAfter) CHANNEL else CHANNEL_BESIDE
     val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       nm.createNotificationChannel(
         NotificationChannel(CHANNEL, "منبّه الصلاة", NotificationManager.IMPORTANCE_HIGH).apply {
           setSound(null, null)
           enableVibration(false)
-          description = "منبّه قبل الصلاة وصوت الأذان المختار"
+          description = "منبّه قبل الصلاة"
+        },
+      )
+      nm.createNotificationChannel(
+        NotificationChannel(CHANNEL_BESIDE, "زر إيقاف الصوت", NotificationManager.IMPORTANCE_LOW).apply {
+          setSound(null, null)
+          enableVibration(false)
+          setShowBadge(false)
         },
       )
     }
@@ -185,17 +239,17 @@ class AlarmSoundService : Service() {
       PendingIntent.getActivity(this, 2, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
     val icon = resources.getIdentifier("notification_icon", "drawable", packageName).takeIf { it != 0 } ?: android.R.drawable.ic_lock_idle_alarm
-    val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(this)
+    val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, channel) else @Suppress("DEPRECATION") Notification.Builder(this)
     val notification = builder
       .setSmallIcon(icon)
       .setContentTitle(title)
-      .setContentText(body)
+      .setContentText(if (leaveCopyAfter) body else null)
       .setCategory(Notification.CATEGORY_ALARM)
       // Not ongoing: swiping it away stops the sound (Android 13 and later let a service's notification be swiped).
       .setOngoing(false)
       .setDeleteIntent(stop)
       .setContentIntent(open)
-      .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "إيقاف", stop).build())
+      .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, stopWord, stop).build())
       .build()
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
       startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
@@ -217,6 +271,7 @@ class AlarmSoundService : Service() {
       private set
     const val EXTRA_ITEM = "item"
     private const val CHANNEL = "alarm_sound"
+    private const val CHANNEL_BESIDE = "sound_beside"
     private const val CHANNEL_DONE = "alarm_sound_done"
     private const val NOTIFICATION_ID = 0x5c01
     private const val NOTIFICATION_DONE_BASE = 0x5d000
@@ -272,10 +327,42 @@ class AlarmSoundService : Service() {
       return true
     }
 
-    fun play(context: Context, item: String) {
-      if (buzzInstead(context, item)) return
+    private fun inCall(mode: Int) = mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION
+
+    /**
+     * How a soft sound is heard now, by the rules its notification would meet: null where the phone keeps
+     * notifications silent. An app let through «عدم الإزعاج» sounds as an alarm there.
+     */
+    private fun asNotified(context: Context, item: JSONObject): Int? {
+      val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+      if (!nm.areNotificationsEnabled() || inCall(audio.mode)) return null
+      // The adhan's own channel, which he may have turned down or let through in the phone's settings.
+      val channel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) nm.getNotificationChannel(item.optString("source") + "_still") else null
+      if (channel != null && channel.importance < NotificationManager.IMPORTANCE_DEFAULT) return null
+      if (nm.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL) {
+        val through = nm.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_PRIORITY && channel?.canBypassDnd() == true
+        return if (through) AudioAttributes.USAGE_ALARM else null
+      }
+      return if (audio.ringerMode == AudioManager.RINGER_MODE_NORMAL) AudioAttributes.USAGE_NOTIFICATION else null
+    }
+
+    /** False when the phone did not let it begin from here. */
+    fun play(context: Context, item: String): Boolean {
+      if (buzzInstead(context, item)) return true
+      val x = try { JSONObject(item) } catch (_: Exception) { JSONObject() }
+      if (x.optBoolean("soft") && asNotified(context, x) == null) {
+        lastId = x.optString("id")
+        return true
+      }
       val intent = Intent(context, AlarmSoundService::class.java).putExtra(EXTRA_ITEM, item)
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent) else context.startService(intent)
+      return try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent) else context.startService(intent)
+        true
+      } catch (e: Exception) {
+        Log.w("AlarmSound", "not begun", e)
+        false
+      }
     }
 
     fun stop(context: Context) {

@@ -207,7 +207,7 @@ object AdhanGuard {
         .put("volume", audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION)).put("most", audio.getStreamMaxVolume(AudioManager.STREAM_NOTIFICATION))
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val c = nm.getNotificationChannel(item.optString("channel"))
-        o.put("sound", c?.sound?.lastPathSegment ?: "").put("importance", c?.importance ?: -1)
+        o.put("sound", item.optJSONObject("sound")?.optString("source") ?: c?.sound?.lastPathSegment ?: "").put("importance", c?.importance ?: -1)
       }
       prefs(context).edit().putString(KEY_LAST, o.toString()).commit()
     } catch (e: Exception) {
@@ -227,7 +227,7 @@ object AdhanGuard {
     val due = items(context).filter { it.optLong("at") in (now - LATE_MS)..(now + 500) && it.optString("id") !in done }
     // The prayer itself is called: the word that it is coming is over.
     if (due.any { it.optString("line").isNotEmpty() }) runCatching { manager(context).cancel(NOTE, 0) }
-    val waits = due.filter { it.optBoolean("kept") && now - it.optLong("at") < WATCH_MS && !shown(context, it) }
+    val waits = due.filter { it.optBoolean("kept") && now - it.optLong("at") < WATCH_MS && !came(context, it) }
     for (item in due) {
       if (item in waits) continue
       // Late for a look: seen on the screen, or its sound was heard, it came by itself.
@@ -279,29 +279,37 @@ object AdhanGuard {
     false
   }
 
-  /** Its notification is up, or, for a sound alone, the sound began. */
+  /** Its notification is up, and a sound the app plays itself began. */
   private fun came(context: Context, item: JSONObject): Boolean =
-    if (item.optString("channel").isEmpty()) AlarmSoundService.lastId == item.optString("id") else shown(context, item)
+    (item.optString("channel").isEmpty() || shown(context, item)) && (!item.has("sound") || AlarmSoundService.lastId == item.optString("id"))
 
   private fun give(context: Context, item: JSONObject) {
-    channel(context, item.optString("channel"))
     // Written first: whatever happens next, it is never given twice.
     finish(context, item, true)
     Log.i(TAG, "given from the guard: ${item.optString("id")}")
     try {
-      if (item.optString("channel").isNotEmpty()) {
-        post(context, item)
-        if (item.optBoolean("buzz")) Buzz.play(context, Buzz.ALERT)
-        item.optJSONObject("screen")?.let { AdhanScreen.onAlarm(context, it.toString()) }
+      val sound = item.optJSONObject("sound")
+      val heard = sound == null || AlarmSoundService.lastId == item.optString("id") || AlarmSoundService.play(context, sound.toString())
+      if (item.optString("channel").isEmpty()) return
+      val up = shown(context, item)
+      if (sound != null && !heard && sound.optString("source").startsWith("adhan_")) {
+        // The app may not play from here: its notification sounds it, as a new one (the quiet one would only be changed, mute).
+        if (up) manager(context).cancel(item.optString("id"), 0)
+        post(context, item, sound.optString("source") + "_still")
+      } else if (!up) {
+        post(context, item, item.optString("channel"))
       }
-      item.optJSONObject("sound")?.let { if (AlarmSoundService.lastId != item.optString("id")) AlarmSoundService.play(context, it.toString()) }
+      if (up) return
+      if (item.optBoolean("buzz")) Buzz.play(context, Buzz.ALERT)
+      item.optJSONObject("screen")?.let { AdhanScreen.onAlarm(context, it.toString()) }
     } catch (e: Exception) {
       Log.w(TAG, "not given", e)
     }
   }
 
   /** The schedule's own notification, as it would have shown it: its name, channel and words. */
-  private fun post(context: Context, item: JSONObject) {
+  private fun post(context: Context, item: JSONObject, on: String) {
+    channel(context, on)
     val link = item.optString("link")
     val open = if (link.isNotEmpty()) {
       Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -311,7 +319,7 @@ object AdhanGuard {
     val tap = open?.let { PendingIntent.getActivity(context, REQUEST_OPEN + (item.optString("id").hashCode() and 0xff), it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) }
     val icon = context.resources.getIdentifier("notification_icon", "drawable", context.packageName).takeIf { it != 0 } ?: context.applicationInfo.icon
     @Suppress("DEPRECATION")
-    val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, item.optString("channel")) else Notification.Builder(context).setPriority(Notification.PRIORITY_MAX)
+    val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, on) else Notification.Builder(context).setPriority(Notification.PRIORITY_MAX)
     val n = builder
       .setSmallIcon(icon)
       .setContentTitle(item.optString("title"))

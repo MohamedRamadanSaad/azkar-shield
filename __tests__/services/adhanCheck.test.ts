@@ -54,9 +54,23 @@ describe('فحص الأذان', () => {
     expect(req.content.priority).toBe('max');
   });
 
+  it('on Android the test plays the adhan as the real one comes, so a notification does not cut it', async () => {
+    const schedule = jest.fn(async () => 'id');
+    const native = { testAdhanScreen: jest.fn(), scheduleAlarms: jest.fn() };
+    const go = (granted: boolean) => testAdhan(DEFAULT_SETTINGS, now, { scheduleNotificationAsync: schedule, getExactAlarmPermissionsAsync: async () => ({ granted }) } as never, 5, native, 'android');
+    await go(true);
+    expect(schedule).toHaveBeenLastCalledWith(expect.objectContaining({ content: expect.objectContaining({ sound: false }), trigger: expect.objectContaining({ channelId: 'adhan_quiet_still' }) }));
+    const items = native.scheduleAlarms.mock.calls[0][0];
+    expect(items[0]).toMatchObject({ id: 'adhan-test', at: now.getTime() + 5000, soft: true, seconds: 0, stop: 'إيقاف الأذان' });
+    // The coming adhans stay set beside it.
+    expect(items.filter((x: { open?: string }) => x.open === 'adhan').length).toBeGreaterThan(5);
+    await go(false);
+    expect(schedule).toHaveBeenLastCalledWith(expect.objectContaining({ trigger: expect.objectContaining({ channelId: channelFor(next, DEFAULT_SETTINGS) }) }));
+  });
+
   it('brings the adhan screen up too when «إظهار شاشة الأذان» is on, and only then', async () => {
     const schedule = jest.fn(async () => 'x');
-    const screen = { testAdhanScreen: jest.fn() };
+    const screen = { testAdhanScreen: jest.fn(), scheduleAlarms: jest.fn() };
     await testAdhan(DEFAULT_SETTINGS, now, { scheduleNotificationAsync: schedule } as never, 5, screen);
     expect(screen.testAdhanScreen).not.toHaveBeenCalled();
     await testAdhan({ ...DEFAULT_SETTINGS, adhanScreen: true }, now, { scheduleNotificationAsync: schedule } as never, 5, screen);
