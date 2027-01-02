@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /**
- The widgets are drawn once for both phones: src/widget/*.tsx make a tree of boxes, words and small pictures, and Android
+ The widgets are drawn once for both phones: the files of src/widget make a tree of boxes, words and small pictures, and Android
  lays it out with its LinearLayout. Here is that same layout for the iPhone, so each widget is the same on both.
  The props are react-native-android-widget's own (width, weight, gravity, padding…), in points.
  */
