@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -38,6 +39,7 @@ object AdhanGuard {
   private const val PREFS = "adhan_guard"
   private const val KEY_ITEMS = "items"
   private const val KEY_DONE = "done"
+  private const val KEY_LAST = "last"
   // Not «service», the old key: it was on for everyone, with a notification that stayed (27 Dec).
   private const val KEY_AWAKE = "awake"
   private const val KEY_NOTE = "note"
@@ -91,6 +93,7 @@ object AdhanGuard {
     prayers = null
     words = null
     if (!noteOn(context)) runCatching { manager(context).cancel(NOTE, 0) }
+    cached?.map { it.optString("channel") }?.distinct()?.forEach { channel(context, it) }
     arm(context)
     AdhanService.sync(context)
     // The channel of the notification that stayed (up to 27 Dec) leaves the phone's settings.
@@ -168,6 +171,50 @@ object AdhanGuard {
 
   private fun read(json: String?): JSONObject = try { JSONObject(json ?: "{}") } catch (_: Exception) { JSONObject() }
 
+  /**
+   * An adhan's channel, with its own sound, if the phone has none by this name yet: without it Android gives the alert with a
+   * short ring of its own, and the adhan is not heard (Mohamed, 2 Jan 2027: the new Fajr adhan). The app makes them all too, one
+   * by one after it opens; these are made with the list itself. One that exists is left as it is.
+   */
+  private fun channel(context: Context, id: String) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !id.startsWith("adhan_")) return
+    try {
+      val nm = manager(context)
+      if (nm.getNotificationChannel(id) != null) return
+      val sound = id.removeSuffix("_still")
+      if (context.resources.getIdentifier(sound, "raw", context.packageName) == 0) return
+      nm.createNotificationChannel(
+        NotificationChannel(id, "الأذان — $sound", NotificationManager.IMPORTANCE_MAX).apply {
+          setSound(Uri.parse("android.resource://${context.packageName}/raw/$sound"), Notification.AUDIO_ATTRIBUTES_DEFAULT)
+          enableVibration(!id.endsWith("_still"))
+        },
+      )
+    } catch (e: Exception) {
+      Log.w(TAG, "no channel", e)
+    }
+  }
+
+  /** How the last adhan came, for «أدوات التجربة»: its channel and sound, and how the phone was at that moment. */
+  fun last(context: Context): String? = prefs(context).getString(KEY_LAST, null)
+
+  private fun noteAdhan(context: Context, item: JSONObject, given: Boolean) {
+    if (item.optString("line").isEmpty()) return
+    try {
+      val nm = manager(context)
+      val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+      val o = JSONObject().put("line", item.optString("line")).put("at", item.optLong("at")).put("seen", System.currentTimeMillis()).put("given", given)
+        .put("channel", item.optString("channel")).put("ringer", audio.ringerMode).put("quiet", nm.currentInterruptionFilter)
+        .put("volume", audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION)).put("most", audio.getStreamMaxVolume(AudioManager.STREAM_NOTIFICATION))
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val c = nm.getNotificationChannel(item.optString("channel"))
+        o.put("sound", c?.sound?.lastPathSegment ?: "").put("importance", c?.importance ?: -1)
+      }
+      prefs(context).edit().putString(KEY_LAST, o.toString()).commit()
+    } catch (e: Exception) {
+      Log.w(TAG, "not noted", e)
+    }
+  }
+
   /** The last moment the phone holds an adhan for, or 0. */
   fun until(context: Context): Long = items(context).lastOrNull { it.optString("line").isNotEmpty() }?.optLong("at") ?: 0L
 
@@ -237,8 +284,9 @@ object AdhanGuard {
     if (item.optString("channel").isEmpty()) AlarmSoundService.lastId == item.optString("id") else shown(context, item)
 
   private fun give(context: Context, item: JSONObject) {
+    channel(context, item.optString("channel"))
     // Written first: whatever happens next, it is never given twice.
-    finish(context, item)
+    finish(context, item, true)
     Log.i(TAG, "given from the guard: ${item.optString("id")}")
     try {
       if (item.optString("channel").isNotEmpty()) {
@@ -324,7 +372,8 @@ object AdhanGuard {
   private fun done(context: Context): List<String> = (prefs(context).getString(KEY_DONE, "") ?: "").split("\n")
 
   @Synchronized
-  private fun finish(context: Context, item: JSONObject) {
+  private fun finish(context: Context, item: JSONObject, given: Boolean = false) {
+    noteAdhan(context, item, given)
     val list = (listOf(item.optString("id")) + done(context)).distinct().take(24)
     prefs(context).edit().putString(KEY_DONE, list.joinToString("\n")).commit()
   }

@@ -13,6 +13,7 @@ import { clipWords, groupColor, shownClips, usesOf, type Clip } from '../../doma
 import { isRtl } from '../../domain/types';
 import { CLIP_PLAYER_TEXT } from '../../i18n/clipPlayer';
 import { comma } from '../../i18n/format';
+import { clipNews } from '../../services/clipNews';
 import { clipPlaces } from '../../services/clipPlaces';
 import { clipPlayer, playClips, seekClip, stopClip, toggleClip } from '../../services/clipPlayer';
 import { clipUrl } from '../../services/clips';
@@ -49,6 +50,9 @@ export function ClipsScreen() {
     void clipPlaces.load();
     return stopClip;
   }, []);
+
+  // Before him now: no longer counted on «المزيد».
+  useEffect(() => void clipNews.saw(clips), [clips]);
 
   // A part that was taken away meanwhile leaves «الكل».
   const group = groups.some((g) => g.id === chosen) ? chosen : null;

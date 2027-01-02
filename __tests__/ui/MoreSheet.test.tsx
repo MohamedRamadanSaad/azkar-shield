@@ -2,9 +2,10 @@
  * «المزيد» design «أ» (Mohamed, 21 Dec): sections, a floating search that filters,
  * the wave at four times the board's pace, and stillness under reduced motion.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
 import { KNOWN_MS, MoreSheet, PACE, WAVE_MS, columnsFor, foldForSearch, listRoom, moreSections, type MoreItem, type MoreGroup } from '../../src/ui/components/MoreSheet';
+import { clipNews } from '../../src/services/clipNews';
 import { AppShell, MORE_AGAIN_MS } from '../../src/ui/AppShell';
 import { LATE_MS } from '../../src/ui/motion';
 import { tokensFor } from '../../src/ui/theme';
@@ -185,15 +186,16 @@ describe('«المزيد» motion', () => {
       const start = jest.fn();
       jest.spyOn(Animated, 'parallel').mockReturnValue({ start, stop: jest.fn(), reset: jest.fn() } as never);
       await render(sheet());
-      // The panel has no fading of its own: it cannot be open and unseen.
+      // Neither the panel nor anything in it fades in: it cannot be open and unseen, or open and empty (2 Jan).
       expect(styleOf('more-sheet').opacity).toBeUndefined();
+      for (const t of screen.getAllByTestId(/^more-tile-/)) expect(StyleSheet.flatten(t.props.style).opacity).toBeUndefined();
       expect(start).not.toHaveBeenCalled();
       await act(async () => void jest.advanceTimersByTime(KNOWN_MS + 5));
       expect(start).toHaveBeenCalledTimes(1);
       // Its end never comes: the clock puts everything in its place.
       await act(async () => void jest.advanceTimersByTime(WAVE_MS + LATE_MS + 5));
-      expect(styleOf('more-sheet')).toMatchObject({ opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] });
-      for (const t of screen.getAllByTestId(/^more-tile-/)) expect(StyleSheet.flatten(t.props.style)).toMatchObject({ opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] });
+      expect(styleOf('more-sheet')).toMatchObject({ transform: [{ translateY: 0 }, { scale: 1 }] });
+      for (const t of screen.getAllByTestId(/^more-tile-/)) expect(StyleSheet.flatten(t.props.style)).toMatchObject({ transform: [{ translateY: 0 }, { scale: 1 }] });
       expect(shownKeys()).toHaveLength(NINE.length);
     } finally {
       jest.useRealTimers();
@@ -235,5 +237,13 @@ describe('«المزيد» motion', () => {
     // Even the search row opens without a motion.
     expect(timing).not.toHaveBeenCalled();
     expect(shownKeys()).toHaveLength(NINE.length);
+  });
+
+  it('says how many clips are new on «صوتيات إسلامية», until the page is opened (Mohamed, 2 Jan)', async () => {
+    const number = jest.spyOn(clipNews, 'get').mockReturnValue(3);
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await fireEvent.press(await screen.findByTestId('tab-more'));
+    expect(within(await screen.findByTestId('more-clips-badge')).getByText('٣')).toBeTruthy();
+    number.mockRestore();
   });
 });

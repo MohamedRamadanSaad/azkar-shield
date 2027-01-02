@@ -1,5 +1,5 @@
 /**
- * The lamp of «وضع التركيز» sways by itself now and then, so that it is seen (Mohamed, 1 Jan: «اللمبة تهتز كل ١٠ ثواني»):
+ * The lamp of «وضع التركيز» sways by itself now and then, so that it is seen (Mohamed, 1 Jan; every five seconds since 2 Jan):
  * a short swing to either side, then still again. It does not move under «تقليل الحركة», nor while `active` is false.
  */
 import { useEffect, useRef } from 'react';
@@ -7,7 +7,7 @@ import { Animated, Easing, Platform } from 'react-native';
 import { useReducedMotion } from '../useBreath';
 import { Icon } from './Icon';
 
-export const SWAY_EVERY_MS = 10_000;
+export const SWAY_EVERY_MS = 5_000;
 /** To one side, in degrees, each swing smaller than the one before. */
 export const SWAY_TURNS = [-16, 14, -10, 7, 0] as const;
 const TURN_MS = 130;

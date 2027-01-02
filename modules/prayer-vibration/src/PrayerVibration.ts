@@ -21,6 +21,7 @@ interface Native {
   openSilenceSettings?(): boolean;
   setGuard?(json: string): void;
   guardUntil?(): number;
+  lastAdhan?(): string | null;
   serviceRunning?(): boolean;
   canFullScreen(): boolean;
   testAdhanScreen?(json: string): void;
@@ -131,6 +132,24 @@ export interface AdhanScreenItem {
   readonly channel: string;
 }
 
+/** What AdhanGuard.kt notes at each prayer's alert: the channel and its sound, and how the phone was then. */
+export interface LastAdhan {
+  readonly line: string;
+  readonly at: number;
+  readonly seen: number;
+  /** Given by the guard, the phone's own schedule having missed it. */
+  readonly given: boolean;
+  readonly channel: string;
+  readonly sound?: string;
+  readonly importance?: number;
+  /** AudioManager: 0 silent, 1 vibrating, 2 ringing. */
+  readonly ringer: number;
+  /** NotificationManager: 1 is «عدم الإزعاج» off. */
+  readonly quiet: number;
+  readonly volume: number;
+  readonly most: number;
+}
+
 export const prayerVibration = {
   available: native !== null,
   schedule(times: number[]): void {
@@ -207,6 +226,15 @@ export const prayerVibration = {
       return native?.guardUntil?.() ?? 0;
     } catch {
       return 0;
+    }
+  },
+  /** How the last adhan came on this phone; null before the first, or on an older build. */
+  lastAdhan(): LastAdhan | null {
+    try {
+      const json = native?.lastAdhan?.();
+      return json ? (JSON.parse(json) as LastAdhan) : null;
+    } catch {
+      return null;
     }
   },
   /** Whether «خدمة الأذان» is awake now. */

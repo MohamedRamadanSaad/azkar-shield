@@ -67,7 +67,7 @@ export const PACE = 2.5;
 const EASE = Easing.bezier(0.2, 0.8, 0.2, 1);
 /** The whole wave, to the end of its last tile. */
 export const WAVE_MS = 340 * PACE;
-const IN_PLACE = { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] };
+const IN_PLACE = { transform: [{ translateY: 0 }, { scale: 1 }] };
 
 const SECTION_ORDER: readonly MoreGroup[] = ['reading', 'programs', 'tools', 'app'];
 
@@ -152,7 +152,6 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
   // One progress value per moving part, made once: filtering never restarts the wave.
   const backdrop = useRef(new Animated.Value(0)).current;
   const panel = useRef(new Animated.Value(0)).current;
-  const secs = useRef(new Map<string, Animated.Value>()).current;
   const tiles = useRef(new Map<string, Animated.Value>()).current;
   const valueOf = (m: Map<string, Animated.Value>, k: string) => {
     let v = m.get(k);
@@ -163,13 +162,12 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
     return v;
   };
   sections.forEach((s) => {
-    valueOf(secs, s.key);
     s.items.forEach((it) => valueOf(tiles, it.key));
   });
 
   useEffect(() => {
     if (known === null) return;
-    const all = [backdrop, panel, ...secs.values(), ...tiles.values()];
+    const all = [backdrop, panel, ...tiles.values()];
     if (still) {
       all.forEach((v) => v.setValue(1));
       return;
@@ -180,7 +178,6 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
     const anim = Animated.parallel([
       run(backdrop, 160, 0, Easing.linear),
       run(panel, 280, 0),
-      ...sections.map((s, n) => run(secs.get(s.key)!, 160, 60 + n * 30, Easing.linear)),
       ...sections.flatMap((s) => s.items.map((it) => run(tiles.get(it.key)!, 190, 50 + Math.min(i++ * 14, 150)))),
     ]);
     const leave = runThen(anim, WAVE_MS, (late) => {
@@ -213,7 +210,8 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
 
   // Under reduced motion nothing is tied to the moving values: plain, still styles.
   // The panel itself is there from the first moment, and only its place moves: «أحيانًا لما بضغط على المزيد المنيو مش
-  // بتطلع» (Mohamed, 1 Jan). Nothing on the way can leave it open and unseen.
+  // بتطلع» (Mohamed, 1 Jan). So are its tiles and their titles since 2 Jan («ساعات المنيو بتكون فاضية»: their fading in had not
+  // begun on a busy phone): they grow into their places and are never transparent. Nothing on the way can leave it open and unseen.
   const panelStyle = still ? null : lost ? IN_PLACE : {
     transform: [
       { translateY: panel.interpolate({ inputRange: [0, 0.75, 1], outputRange: [28, -3, 0] }) },
@@ -221,10 +219,9 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
     ],
   };
   const tileStyle = (v: Animated.Value | undefined) => (still || !v ? null : lost ? IN_PLACE : {
-    opacity: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0, 1, 1] }),
     transform: [
-      { translateY: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [10, -2, 0] }) },
-      { scale: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.7, 1.04, 1] }) },
+      { translateY: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [12, -2, 0] }) },
+      { scale: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.72, 1.04, 1] }) },
     ],
   });
 
@@ -271,13 +268,13 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
         >
         {shown.map((s, n) => (
           <View key={s.key} testID={`more-section-${s.key}`}>
-            <Animated.Text
+            <Text
               maxFontSizeMultiplier={1.3}
               accessibilityRole="header"
-              style={[styles.section, tight && styles.sectionTight, n === 0 && underButton && styles.sectionBesideButton, { color: c.muted }, still ? null : { opacity: lost ? 1 : (secs.get(s.key) ?? 1) }]}
+              style={[styles.section, tight && styles.sectionTight, n === 0 && underButton && styles.sectionBesideButton, { color: c.muted }]}
             >
               {labels.sections[s.key]}
-            </Animated.Text>
+            </Text>
             <View style={styles.grid}>
               {s.items.map((it) => (
                 <Animated.View key={it.key} testID={`more-tile-${it.key}`} style={[{ width: cols === 4 ? '25%' : '33.333%' }, tileStyle(tiles.get(it.key))]}>

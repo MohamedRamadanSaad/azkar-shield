@@ -9,6 +9,8 @@ import { NAWAWI } from '../../data/nawawi';
 import { quizOf } from '../../domain/talib';
 import { kindOf } from '../../domain/talibSources';
 import { DECOR_TEXT } from '../../i18n/decor';
+import { prayerVibration } from '../../../modules/prayer-vibration';
+import { adhanStory } from '../../domain/adhanStory';
 import { decor } from '../../services/decor';
 import { testAzkarNudge, testTalibQuiz, testTalibReminder } from '../../services/testTools';
 import { useApp } from '../../state/AppState';
@@ -25,7 +27,7 @@ export interface TestToolsDeps {
 const DEPS: TestToolsDeps = { reminder: testTalibReminder, quiz: testTalibQuiz, nudge: (settings) => testAzkarNudge(settings) };
 
 export function TestToolsCard({ deps = DEPS }: { deps?: TestToolsDeps }) {
-  const { t, tokens: c } = useUi();
+  const { t, f, tokens: c } = useUi();
   const { settings } = useApp();
   const v = useTalib();
   const s = t.settings.testTools;
@@ -59,6 +61,8 @@ export function TestToolsCard({ deps = DEPS }: { deps?: TestToolsDeps }) {
     deps.nudge(settings).then(() => setNote(s.nudgeSent)).catch(() => undefined);
   };
 
+  const adhan = prayerVibration.lastAdhan();
+
   return (
     <View testID="test-tools" style={[styles.card, { borderColor: '#C4B5FD', backgroundColor: c.mode === 'dark' ? '#1E1B2E' : '#F5F3FF' }]}>
       <Text style={[styles.title, { color: c.ink }]}>{s.title}</Text>
@@ -76,6 +80,8 @@ export function TestToolsCard({ deps = DEPS }: { deps?: TestToolsDeps }) {
       <Pressable testID="test-decor" accessibilityRole="button" onPress={() => decor.trial(!trial)} style={[styles.btn, { borderColor: c.accent }]}>
         <Text style={[styles.btnText, { color: c.accent }]}>{trial ? DECOR_TEXT[settings.language].trialOff : DECOR_TEXT[settings.language].trialOn}</Text>
       </Pressable>
+      {/* How the last adhan came on this phone (2 Jan: one that was not heard had left nothing to look at). */}
+      <Text testID="test-last-adhan" style={[styles.hint, { color: c.ink }]}>{adhanStory(adhan, f)}</Text>
       {note ? (
         <Text testID="test-tools-note" style={[styles.hint, { color: c.ink }]}>
           {note}

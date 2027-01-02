@@ -89,35 +89,37 @@ describe('settings', () => {
     expect(merged.offsets.isha).toBe(-4);
     expect(merged.location.label).toBe('مكة');
     expect(merged.fontSize).toBe(34);
-    // a v3 "morningReminder: false" becomes the new per-session reminder
-    expect(merged.reminders.m).toEqual({ on: false, anchor: 'after', minutes: 15 });
-    // the evening one was never set: the default of 20 Dec, 20 minutes before Maghrib
+    // whatever they were: on, twenty minutes before the end of their time (version 11)
+    expect(merged.reminders.m).toEqual({ on: true, anchor: 'before', minutes: 20 });
     expect(merged.reminders.e).toEqual({ on: true, anchor: 'before', minutes: 20 });
   });
 
-  it('moves an evening reminder left at the old default (15 minutes after Asr) to 20 minutes before Maghrib, once', () => {
-    const old = { on: true, anchor: 'after' as const, minutes: 15 };
-    expect(DEFAULT_SETTINGS.reminders.e).toEqual({ on: true, anchor: 'before', minutes: 20 });
-    expect(mergeSettings({ settingsVersion: 5, reminders: { m: old, e: old } }).reminders).toEqual({ m: old, e: { on: true, anchor: 'before', minutes: 20 } });
-    // A choice of its own is kept: switched off, or another time.
-    expect(mergeSettings({ settingsVersion: 5, reminders: { m: old, e: { ...old, on: false } } }).reminders.e).toEqual({ ...old, on: false });
-    expect(mergeSettings({ settingsVersion: 5, reminders: { m: old, e: { ...old, minutes: 30 } } }).reminders.e).toEqual({ ...old, minutes: 30 });
-    // Chosen again from version 6 on: kept.
-    expect(mergeSettings({ settingsVersion: 6, reminders: { m: old, e: old } }).reminders.e).toEqual(old);
+  it('puts both azkar reminders on, twenty minutes before sunrise and before Maghrib, on every phone, once (Mohamed, 2 Jan)', () => {
+    const twenty = { on: true, anchor: 'before' as const, minutes: 20 };
+    const own = { on: false, anchor: 'after' as const, minutes: 30 };
+    expect(DEFAULT_SETTINGS.reminders).toEqual({ m: twenty, e: twenty });
+    for (const settingsVersion of [undefined, 3, 5, 9, 10]) expect(mergeSettings({ settingsVersion, reminders: { m: own, e: own } } as never).reminders).toEqual({ m: twenty, e: twenty });
+    // The sound he chose for it stays.
+    expect(mergeSettings({ settingsVersion: 10, reminders: { m: { ...own, sound: 'jamanahum' }, e: own } } as never).reminders.m).toEqual({ ...twenty, sound: 'jamanahum' });
+    // Changed after that, it is his: opened again and again, it is not touched.
+    let s = mergeSettings({ settingsVersion: 10 } as never);
+    s = { ...s, azkarNudge: false, reminders: { m: own, e: { ...own, on: true } } };
+    for (let open = 0; open < 3; open++) s = mergeSettings(JSON.parse(JSON.stringify(s)));
+    expect([s.reminders, s.azkarNudge]).toEqual([{ m: own, e: { ...own, on: true } }, false]);
   });
 
   it('migrates v3 reminders and vibration and validates the new v4 fields', () => {
     const v3 = mergeSettings({ settingsVersion: 3, morningReminder: true, eveningReminder: false, reminderOffsetMin: 30, vibrate: false });
-    expect(v3.reminders).toEqual({ m: { on: true, anchor: 'after', minutes: 30 }, e: { on: false, anchor: 'after', minutes: 30 } });
     expect(v3.vibration).toEqual({ adhan: false, notifications: true, zikrDone: true, zikrCount: true });
     expect(v3.sunrise).toEqual({ alert: 'notify', showInWidget: false }); // the old silent default moves to the takbir
     expect(v3.azkarAlertInWidget).toBe(true);
     const v4 = mergeSettings({
+      settingsVersion: 11,
       reminders: { m: { on: true, anchor: 'before', minutes: 500 }, e: { on: 'x', anchor: 'sideways', minutes: 20 } },
       sunrise: { alert: 'adhan', showInWidget: true },
       vibration: { adhan: true, notifications: false, zikrDone: 'no' },
       azkarAlertInWidget: false,
-    });
+    } as never);
     expect(v4.reminders.m).toEqual({ on: true, anchor: 'before', minutes: 120 });
     expect(v4.reminders.e).toEqual({ on: true, anchor: 'before', minutes: 20 }); // broken fields take today's default
     expect(v4.sunrise).toEqual({ alert: 'notify', showInWidget: true }); // sunrise never gets an adhan
@@ -133,7 +135,7 @@ describe('settings', () => {
     expect(mergeSettings({ settingsVersion: 8, fontSize: 19 }).fontSize).toBe(23); // never changed
     expect(mergeSettings({ settingsVersion: 8, fontSize: 21 }).fontSize).toBe(21);
     expect(mergeSettings({ settingsVersion: 9, fontSize: 19 }).fontSize).toBe(19); // chosen after the change
-    expect(mergeSettings({}).settingsVersion).toBe(10);
+    expect(mergeSettings({}).settingsVersion).toBe(11);
     // Silent sunrise chosen from version 5 on is kept.
     expect(mergeSettings({ settingsVersion: 5, sunrise: { alert: 'silent', showInWidget: false } }).sunrise.alert).toBe('silent');
   });
@@ -143,7 +145,7 @@ describe('settings', () => {
     const none = { dhuhr: null, asr: null, maghrib: null, isha: null };
     // A new install, and every phone that has the app: whatever its voice, and whatever its Fajr was.
     expect(DEFAULT_SETTINGS.prayerAdhan).toEqual({ fajr: omran, ...none });
-    for (const settingsVersion of [undefined, 1, 7, 9])
+    for (const settingsVersion of [undefined, 1, 7, 9, 10])
       for (const fajr of [null, { source: 'muezzin', muezzin: 'tobar' }, { source: 'file', file: { uri: 'content://x', name: 'x' } }]) {
         const s = mergeSettings({ settingsVersion, muezzin: 'surayhi', alerts: { ...DEFAULT_SETTINGS.alerts, fajr: 'silent' }, prayerAdhan: { ...none, fajr, asr: { source: 'muezzin', muezzin: 'tobar' } } } as never);
         expect(s.prayerAdhan.fajr).toEqual(omran);
