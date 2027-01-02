@@ -21,7 +21,7 @@ function WIRD_UNIT_EN(u: 'juz' | 'hizb' | 'quarter' | 'page', n: number): string
 
 export const en: Strings = {
   appName: 'Muslim Shield',
-  tabs: { home: 'Home', azkar: 'Azkar', misbaha: 'Tasbeeh', hisn: 'Hisn', hisnTab: 'Hisn', hadith: 'Hadith', quran: 'Quran', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendar', more: 'More', settings: 'Settings' },
+  tabs: { home: 'Home', azkar: 'Azkar', misbaha: 'Tasbeeh', hisn: 'Hisn', hadith: 'Hadith', quran: 'Quran', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendar', more: 'More', settings: 'Settings' },
   prayers: { fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' },
   methods: {
     ummalqura: 'Umm al-Qura',
@@ -1121,7 +1121,9 @@ export const en: Strings = {
   marqoom: { title: 'Marqoom', soon: 'Soon' },
   /** «مختارات صوتية» (28 Dec). */
   clips: {
-    title: 'Islamic audio',
+    title: 'Muslim Shield Audio Cloud',
+    /** Under its icon in the bar. */
+    tab: 'Audio Cloud',
     lead: 'Audio clips chosen for you: listen to them, and use the ones you like as the alarm before a prayer or for the azkar reminder.',
     refresh: 'Get new clips',
     loading: 'Loading the list…',
@@ -1380,8 +1382,8 @@ export const en: Strings = {
       less: 'One minute less',
       more: 'One minute more',
       sound: 'Sound',
-      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Islamic audio', ringtone: 'Phone ringtone', file: 'Audio file' },
-      soundHints: { adhan: 'The muezzin chosen in settings', takbir: 'The first two takbirs by the chosen muezzin', suggested: 'From the “Islamic audio” page in More', ringtone: 'Picked from the phone’s ringtones', file: 'From the phone’s files' },
+      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Audio Cloud', ringtone: 'Phone ringtone', file: 'Audio file' },
+      soundHints: { adhan: 'The muezzin chosen in settings', takbir: 'The first two takbirs by the chosen muezzin', suggested: 'From “Audio Cloud” in the bottom bar', ringtone: 'Picked from the phone’s ringtones', file: 'From the phone’s files' },
       notPicked: 'Not picked yet',
       pick: 'Pick',
       duration: 'Play for',

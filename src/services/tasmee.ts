@@ -16,6 +16,7 @@ import { TASMEE_PHRASES } from '../data/tasmeePhrases';
 import type { TasmeeEvent } from '../domain/tasmee';
 import type { Passage } from '../domain/tasmeeSegments';
 import { PRON_CLASSES } from '../domain/tasmee';
+import { clipVoice } from './oneVoice';
 
 const dir = () => new Directory(Paths.document, 'tasmee');
 const fileName = (key: string) => key.replace(/[^A-Za-z0-9._-]/g, '_');
@@ -284,6 +285,7 @@ export async function startTasmee(
   // The last moments of sound, for the next session at a switch.
   const recent: { samples: Float32Array; rate: number }[] = [];
   const { startMic } = await import('../../modules/tasmee-mic');
+  clipVoice.hush();
   const push = (samples: Float32Array, rate: number, db: number) => {
     onLevel(db);
     recent.push({ samples, rate });

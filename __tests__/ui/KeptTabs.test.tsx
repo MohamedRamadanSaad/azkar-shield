@@ -44,7 +44,7 @@ describe('the tab pages', () => {
   it('home is built once: back on its tab it is only shown again', async () => {
     await open();
     await wait(100);
-    for (const k of ['quran', 'hisn', 'misbaha']) {
+    for (const k of ['quran', 'clips', 'misbaha']) {
       await fireEvent.press(screen.getByTestId(`tab-${k}`));
       const before = homeDraws;
       await fireEvent.press(screen.getByTestId('tab-home'));

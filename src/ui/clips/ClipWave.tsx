@@ -40,6 +40,8 @@ interface Props {
   readonly onSeek: (to: number) => void;
   /** What stands beside its length, under the wave. */
   readonly children: ReactNode;
+  /** What stays on the line of its length, however narrow the card is: the heart. */
+  readonly heart: ReactNode;
 }
 
 /** Its place in the clip, in whole seconds: heard now, or where he stopped in it; -1 when neither, so the other cards are not drawn again. */
@@ -56,7 +58,7 @@ const lengthOf = (id: string, secs: number) => () => {
   return s.track?.id === id && s.length > 0 ? s.length : secs;
 };
 
-export function ClipWave({ id, name, secs, wave = PLAIN, onSeek, children }: Props) {
+export function ClipWave({ id, name, secs, wave = PLAIN, onSeek, heart, children }: Props) {
   const { f, lang, tokens: c } = useUi();
   const w = CLIP_PLAYER_TEXT[lang];
   const at = useSyncExternalStore(subscribe, placeOf(id));
@@ -102,7 +104,10 @@ export function ClipWave({ id, name, secs, wave = PLAIN, onSeek, children }: Pro
         </View>
       </View>
       <View style={styles.meta}>
-        <Text testID={`clip-time-${id}`} style={[styles.time, { color: c.muted }]}>{heard ? w.at(time(part * length), time(length)) : length ? time(length) : ''}</Text>
+        <View style={styles.first}>
+          <Text testID={`clip-time-${id}`} style={[styles.time, { color: c.muted }]}>{heard ? w.at(time(part * length), time(length)) : length ? time(length) : ''}</Text>
+          {heart}
+        </View>
         <View style={styles.beside}>{children}</View>
       </View>
     </>
@@ -114,6 +119,7 @@ const styles = StyleSheet.create({
   bars: StyleSheet.absoluteFill,
   heard: { position: 'absolute', left: 0, top: 0, height: HEIGHT, overflow: 'hidden' },
   meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', paddingStart: 14, paddingEnd: 6, paddingBottom: 4 },
+  first: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
   beside: { flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   time: { fontFamily: FONTS.medium, fontSize: 13, lineHeight: 21 },
 });

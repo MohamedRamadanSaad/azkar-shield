@@ -39,7 +39,8 @@ export const tajweedColoursDrawn = !QuranWordNative || (Platform.OS === 'android
  * circle fills in (Quran review, 12 Dec).
  */
 export function splitAyahNumber(w: string): readonly [string, string] {
-  const at = w.indexOf('\u06DD');
+  // One riwaya's font (al-Duri's) has the medallion in the digits themselves, with no sign before them.
+  const at = w.search(/[\u06DD\u0660-\u0669]/);
   if (at < 0) return [w, ''];
   const from = at > 0 && w[at - 1] === '\u00A0' ? at - 1 : at;
   return [w.slice(0, from), w.slice(from)];
@@ -59,6 +60,8 @@ export const NUMBER_SCALE = 1.282;
  * value as QuranWordView.kt: NUMBER_CUT_EM.
  */
 export const NUMBER_CUT_EM = 127.5 / 2048;
+/** An ayah number as it stands in a word: the sign and its digits, or the digits alone (al-Duri's). */
+const SIZED = /\u06DD?[\u0660-\u0669]+/;
 /** The room an ayah number adds to its line on Android, in em of the Complex's font (the space less the cut). */
 export const NUMBER_ROOM_EM = 450 / 2048 - NUMBER_CUT_EM;
 
@@ -67,12 +70,6 @@ export const NUMBER_ROOM_EM = 450 / 2048 - NUMBER_CUT_EM;
  * was measured; another riwaya's font keeps its own number as it is).
  */
 export const bigNumber = (word: string, fontFamily: string) => fontFamily === FONTS.mushaf && word.includes('\u06DD');
-
-/**
- * The width of an ayah number drawn without its word (« ۝٤٧» and `trail` no-break spaces), in em of the
- * Complex's font: given to its box, because a phone may measure the lone number wider (its digits beside it).
- */
-export const signEm = (trail: number) => (1595 + 450 * (trail + 2)) / 2048;
 
 /** The no-break spaces after a word: its trail, and one more for a larger ayah number. */
 const trailOf = (d: Pick<WordDraw, 'word' | 'trail' | 'fontFamily'>) => d.trail + (bigNumber(d.word, d.fontFamily) ? 1 : 0);
@@ -218,12 +215,11 @@ export function QuranWordText({ draw, style, boxStyle, ...textProps }: Props) {
       {/* The Text under the drawing is kept for its size, the taps and TalkBack, at no opacity: on Mohamed's
           phone (Galaxy S24 Ultra) a transparent ink did not always take, and the Text showed through the
           drawing as a second, blurred copy of the word (20 Dec, page 293). */}
-      {/* One piece, number and all: a number in a Text of its own (the regular weight of a bold word's) is
-          measured as digits beside the medallion on phones that do not take it for Arabic script alone, and
-          the word's box grew with it. The weights have the same widths, and nothing of this Text is seen. */}
-      <Text allowFontScaling={false} {...textProps} style={[style, styles.clear, styles.unseen]}>
+      {/* Its number is the sign alone: with its digits it is as wide (HafsNumbers.kt), but many phones measure the
+          digits beside the medallion, and the word's box grew with them (2 Jan 2027). TalkBack reads the number. */}
+      <Text allowFontScaling={false} {...textProps} accessibilityLabel={textProps.accessibilityLabel ?? (SIZED.test(draw.word) ? draw.word : undefined)} style={[style, styles.clear, styles.unseen]}>
         {lead}
-        {draw.word}
+        {draw.word.replace(SIZED, '\u06DD')}
         {big ? NBSP.repeat(trailOf(draw)) : trail}
       </Text>
       {/* A plain View that lets every touch through to the Text: the native view alone did not (an Expo view

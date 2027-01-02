@@ -27,11 +27,15 @@ describe('the phone back button', () => {
   it('walks back through the pages opened, then leaves the app from home', async () => {
     await shell();
     await screen.findByTestId('home-screen');
-    await fireEvent.press(screen.getByTestId('tab-hisn'));
+    await fireEvent.press(screen.getByTestId('tab-more'));
+    await fireEvent.press(await screen.findByTestId('more-hisn'));
     await fireEvent.press(await screen.findByTestId('hisn-row-1'));
     expect(await screen.findByTestId('hisn-chapter')).toBeTruthy();
     expect(await pressBack()).toBe(true);
     expect(await screen.findByTestId('hisn-row-1')).toBeTruthy();
+    expect(await pressBack()).toBe(true);
+    // «المزيد», where it was opened from, and then home alone.
+    expect(await screen.findByTestId('more-sheet')).toBeTruthy();
     expect(await pressBack()).toBe(true);
     expect(await screen.findByTestId('home-screen')).toBeTruthy();
     expect(await pressBack()).toBe(false);

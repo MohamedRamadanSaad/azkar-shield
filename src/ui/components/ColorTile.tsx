@@ -24,7 +24,7 @@ export const SECTION_COLORS = {
   talib: '#9A6B1F',
   share: '#0891B2',
   heart: '#E11D48',
-  clips: '#C2410C',
+  clips: '#2463C5',
   moon: '#7C3AED',
   sun: '#F59E0B',
 } as const;

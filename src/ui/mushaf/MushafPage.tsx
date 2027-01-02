@@ -22,7 +22,7 @@ import type { WordLook } from '../../domain/tasmee';
 import { PAGE_STARTS } from '../../data/quranMeta';
 import { SURAS } from '../../data/quranMeta';
 import { fmt } from '../../i18n/format';
-import { bigNumber, nativeWords, NUMBER_CUT_EM, NUMBER_ROOM_EM, QuranWordText, signEm, splitAyahNumber, type Runs } from './QuranWord';
+import { bigNumber, nativeWords, NUMBER_CUT_EM, NUMBER_ROOM_EM, QuranWordText, splitAyahNumber, type Runs } from './QuranWord';
 
 export { splitAyahNumber };
 
@@ -461,8 +461,6 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                             <QuranWordText
                               onPress={onPress}
                               suppressHighlighting
-                              numberOfLines={1}
-                              boxStyle={bigNumbers ? { width: signEm(room) * lineFs } : undefined}
                               draw={{ word: tail.sign, lead: 0, trail: room, bold, fontFamily: font ?? FONTS.mushaf, fontSize: lineFs, ink: c.ink, number: c.number }}
                               style={[styles.word, styles.splitText, face, bold && styles.bold, { fontSize: lineFs, color: c.ink }]}
                             />

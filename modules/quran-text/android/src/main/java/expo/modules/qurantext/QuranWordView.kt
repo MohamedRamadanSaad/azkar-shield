@@ -57,7 +57,7 @@ import kotlin.math.roundToInt
  *
  * The ayah number is drawn by [NumberSpan], larger and with bold digits (Mohamed, 20 Dec: «أرقام الآيات
  * أشكالها صغيرة أوي، كبّرهم درجتين وخليها بولد»). It follows a no-break space, which joins nothing. In
- * another riwaya's font a bold word's number keeps the font's regular weight ([regular]).
+ * another riwaya's font it is the font's own ([drawWhole]).
  *
  * The number is never shaped by itself: the fonts join the sign and its digits only in Arabic script, and
  * many phones take «۝٤٧» alone for no script at all (2 Jan 2027: medallions drawn empty on a reader's phone).
@@ -86,8 +86,6 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
   var markStyles: List<Int> = emptyList()
 
   private var layout: StaticLayout? = null
-  /** A bold word of another riwaya, whole in the regular weight: its number is taken from here. */
-  private var regular: StaticLayout? = null
   /** A coloured word's glyphs, in groups of one font, colour and clip; null to draw the layout. */
   private var pieces: List<Piece>? = null
   /** The marks' horizontal extents in the layout (left, right), their colours and styles. */
@@ -122,7 +120,7 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
     return p
   }
 
-  private fun build(bold: Boolean): StaticLayout? {
+  private fun build(): StaticLayout? {
     if (text.isEmpty()) return null
     val paint = paintOf(face(if (bold) 700 else 400))
     val s = SpannableString(text)
@@ -363,9 +361,8 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
   override fun onDraw(canvas: Canvas) {
     super.onDraw(canvas)
     if (dirty) {
-      val l = build(bold)
+      val l = build()
       layout = l
-      regular = if (bold && !hasNumber() && regularFrom in 0 until text.length) build(false) else null
       lines = emptyList()
       pieces =
         // A word with marks is shaped too even without colours (hafs review, 20 Dec: «تَّبَيَّنَ» in «قَدۡ تَّبَيَّنَ»
@@ -375,10 +372,7 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
       dirty = false
     }
     val l = layout ?: return
-    regular?.let {
-      drawWithRegularNumber(canvas, l, it)
-      return
-    }
+    if (numberInFont()) return drawWhole(canvas, l.getLineBaseline(0).toFloat())
     canvas.save()
     canvas.translate((width - l.width).toFloat(), 0f)
     val ps = pieces
@@ -422,19 +416,28 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
     canvas.restore()
   }
 
+  /** A number in another riwaya's font: its digits stand in the medallion only when they are shaped with their word. */
+  private fun numberInFont() = !hasNumber() && text.any { it in '\u0660'..'\u0669' }
+
   /**
-   * The bold word, and after the middle of the no-break space that parts them, its number from the same word
-   * in the regular weight (the bold fills the number's circle in). Both are shaped whole.
+   * A word of another riwaya that ends an ayah, whole, as one right-to-left run: a layout would part its number from it (digits
+   * are read left to right), and a phone that takes «۝٤٧» alone for no script puts the digits beside the medallion. A bold
+   * word's number is drawn in the regular weight (the bold fills its circle in), parted in the middle of the no-break space.
    */
-  private fun drawWithRegularNumber(canvas: Canvas, word: StaticLayout, regular: StaticLayout) {
-    for (l in listOf(word, regular)) {
-      val parting = l.getPrimaryHorizontal(regularFrom) - l.paint.measureText("\u00A0") / 2
-      canvas.save()
-      canvas.translate((width - l.width).toFloat(), 0f)
-      if (l === word) canvas.clipRect(parting, -FAR, FAR, FAR) else canvas.clipRect(-FAR, -FAR, parting, FAR)
-      l.draw(canvas)
-      canvas.restore()
+  private fun drawWhole(canvas: Canvas, baseline: Float) {
+    val n = text.length
+    fun draw(weight: Int, clip: (Float) -> RectF?) {
+      val p = paintOf(face(weight))
+      clip(width - p.getRunAdvance(text, 0, n, 0, n, true, maxOf(0, regularFrom)) - p.measureText("\u00A0") / 2)?.let(canvas::clipRect)
+      canvas.drawTextRun(text, 0, n, 0, n, width - p.getRunAdvance(text, 0, n, 0, n, true, n), baseline, true, p)
     }
+    if (!bold || regularFrom !in 0 until n) return draw(if (bold) 700 else 400) { null }
+    canvas.save()
+    draw(700) { RectF(it, -FAR, FAR, FAR) }
+    canvas.restore()
+    canvas.save()
+    draw(400) { RectF(-FAR, -FAR, it, FAR) }
+    canvas.restore()
   }
 
   private fun hasNumber() = numberFrom in 0 until numberTo && numberTo <= text.length

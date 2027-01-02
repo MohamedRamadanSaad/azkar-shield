@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { FlatList } from 'react-native';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ALERT_SOUNDS } from '../../src/data/alertSounds';
@@ -9,6 +10,8 @@ import { CHANNELS, channelFor, soundFor } from '../../src/services/notifications
 import { cleanShelf, clipWords, groupColor, offered, shownClips, type Clip, type ClipGroup, type KeptClip } from '../../src/domain/clips';
 import { clipFile, dropClip, newClips, savedClips } from '../../src/services/clips';
 import { clipPlaces } from '../../src/services/clipPlaces';
+import { stopClip } from '../../src/services/clipPlayer';
+import { clipVoice } from '../../src/services/oneVoice';
 import { takeBackStep } from '../../src/ui/backSteps';
 import { ClipsScreen } from '../../src/ui/screens/ClipsScreen';
 import { PreAlarmSheet } from '../../src/ui/components/PreAlarmSheet';
@@ -38,6 +41,8 @@ beforeEach(() => {
   fresh.mockReset().mockResolvedValue(shelf([eid, own]));
   file.mockReset().mockResolvedValue(kept.uri);
 });
+
+afterEach(() => act(async () => stopClip()));
 
 const NOW = new Date(2026, 11, 25, 1, 0);
 const withFajr: Settings = { ...DEFAULT_SETTINGS, preAlarms: { ...DEFAULT_SETTINGS.preAlarms, fajr: { ...DEFAULT_PRE_ALARM, on: true, sound: 'suggested', suggested: 'jamanahum' } } };
@@ -202,7 +207,7 @@ describe('«مختارات صوتية» (Mohamed, 25 and 28 Dec)', () => {
     expect(mockAudio.sources).toEqual([{ uri: 'https://site/eid1', name: 'keep' }, { uri: 'alert_jamanahum' }]);
     expect(file).not.toHaveBeenCalled();
     expect(mockAudio.mode).toMatchObject({ shouldPlayInBackground: true, interruptionMode: 'doNotMix' });
-    expect(mockList.setActiveForLockScreen).toHaveBeenCalledWith(true, { title: 'تكبيرات العيد', artist: 'تكبير جماعي' }, expect.objectContaining({ showNextTrack: true }));
+    expect(mockList.setActiveForLockScreen).toHaveBeenCalledWith(true, { title: 'درع المسلم', artist: 'تكبيرات العيد', albumTitle: 'تكبير جماعي', link: 'muslimshield://clips' }, expect.objectContaining({ showNextTrack: true }));
     await say({ currentTime: 10 });
     expect(track('clip-play-eid1')).toBe('إيقاف تكبيرات العيد مؤقتًا');
     expect(text('clip-time-eid1')).toBe('٠:١٠ من ٠:٤٢');
@@ -213,7 +218,7 @@ describe('«مختارات صوتية» (Mohamed, 25 and 28 Dec)', () => {
     await say({ playing: false, currentTime: 10 });
     expect(track('clip-play-eid1')).toBe('تشغيل تكبيرات العيد');
     await say({ currentIndex: 1, duration: 68 });
-    expect(mockList.updateLockScreenMetadata).toHaveBeenLastCalledWith({ title: own.name, artist: own.about });
+    expect(mockList.updateLockScreenMetadata).toHaveBeenLastCalledWith({ title: 'درع المسلم', artist: own.name, albumTitle: own.about, link: 'muslimshield://clips' });
     expect(track('clip-play-jamanahum')).toBe(`إيقاف ${own.name} مؤقتًا`);
     await say({ currentIndex: 1, duration: 68, playing: false, didJustFinish: true });
     expect(track('clip-play-jamanahum')).toBe(`تشغيل ${own.name}`);
@@ -239,7 +244,7 @@ describe('«مختارات صوتية» (Mohamed, 25 and 28 Dec)', () => {
     expect(text('clip-time-eid1')).toBe('٠:١٠ من ٠:٤٢');
   });
 
-  it('stops when the page is left, says when it cannot play, and tries again', async () => {
+  it('says when it cannot play and tries again; it goes on when the page is left, and gives way to another voice (2 Jan)', async () => {
     const page = await renderWithApp(<ClipsScreen />);
     await press('clip-play-eid1');
     await say({ error: 'x', playing: false });
@@ -250,8 +255,46 @@ describe('«مختارات صوتية» (Mohamed, 25 and 28 Dec)', () => {
     expect(screen.queryByTestId('clip-failed-eid1')).toBeNull();
     mockList.destroy.mockClear();
     await page.unmount();
+    expect(mockList.destroy).not.toHaveBeenCalled();
+    await act(async () => clipVoice.hush());
     expect(mockList.destroy).toHaveBeenCalledTimes(1);
     expect(mockAudio.mode).toMatchObject({ shouldPlayInBackground: false });
+  });
+
+  it('opens on what is heard (2 Jan)', async () => {
+    const go = jest.spyOn(FlatList.prototype, 'scrollToIndex').mockImplementation(() => undefined);
+    const page = await renderWithApp(<ClipsScreen />);
+    await press('clip-play-jamanahum');
+    await say({ duration: 68 });
+    await page.unmount();
+    go.mockClear();
+    await renderWithApp(<ClipsScreen show={7} />);
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(1));
+    expect(go).toHaveBeenCalledWith({ index: 1, animated: false });
+    expect(track('clip-play-jamanahum')).toBe(`إيقاف ${own.name} مؤقتًا`);
+    go.mockRestore();
+  });
+
+  it('puts a heart on a clip and takes it back, as the site counts them (2 Jan)', async () => {
+    const answers = [{ likes: 9 }, { likes: 8 }];
+    const ask = jest.spyOn(globalThis, 'fetch').mockImplementation(async () => ({ ok: true, json: async () => answers.shift() }) as unknown as Response);
+    await renderWithApp(<ClipsScreen />);
+    expect(await screen.findByTestId('clip-likes-eid1')).toHaveTextContent('٠');
+    await press('clip-like-eid1');
+    expect(screen.getByTestId('clip-likes-eid1')).toHaveTextContent('٩');
+    expect(screen.getByTestId('clip-like-eid1').props.accessibilityState).toMatchObject({ selected: true });
+    const [url, init] = ask.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/v1\/clips\/eid1\/like$/);
+    expect(JSON.parse(String(init.body))).toEqual({ reader: expect.stringMatching(/^[a-z0-9]{32}$/), on: true });
+    await press('clip-like-eid1');
+    expect(screen.getByTestId('clip-likes-eid1')).toHaveTextContent('٨');
+    expect(JSON.parse(String((ask.mock.calls[1] as [string, RequestInit])[1].body))).toMatchObject({ on: false });
+    // No internet: it goes back as it was.
+    ask.mockRejectedValueOnce(new Error('offline'));
+    await press('clip-like-eid1');
+    expect(screen.getByTestId('clip-likes-eid1')).toHaveTextContent('٨');
+    expect(screen.getByTestId('clip-like-eid1').props.accessibilityState).toMatchObject({ selected: false });
+    ask.mockRestore();
   });
 
   const long = { id: 'long1', name: 'سورة طه', about: '', secs: 1484, type: 'audio/mpeg' };
@@ -262,6 +305,7 @@ describe('«مختارات صوتية» (Mohamed, 25 and 28 Dec)', () => {
     await say({ duration: 1484, currentTime: 750 });
     await press('clip-play-long1');
     await say({ duration: 1484, currentTime: 750.4, playing: false });
+    await act(async () => stopClip());
     await page.unmount();
     expect(clipPlaces.of('long1')).toBe(750);
     await renderWithApp(<ClipsScreen />);

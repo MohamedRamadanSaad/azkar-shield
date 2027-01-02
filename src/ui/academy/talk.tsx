@@ -19,6 +19,7 @@ import { Report } from './safety';
 import { pageStyles as p } from './sheets';
 import { currentStaff, useAcademy, useAsk, useWork, useStudent } from './store';
 import type { AcademyNav, AcademyView } from './views';
+import { clipVoice } from '../../services/oneVoice';
 
 export interface Take {
   readonly uri: string;
@@ -41,6 +42,7 @@ export function Recorder({ take, onTake, testID = 'recorder', label = A.send.rec
     setProblem(null);
     voice.stop();
     if (!(await requestRecordingPermissionsAsync().catch(() => ({ granted: false }))).granted) return setProblem(A.send.noMic);
+    clipVoice.hush();
     try {
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await rec.prepareToRecordAsync();

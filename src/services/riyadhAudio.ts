@@ -5,6 +5,7 @@
  * شغله وقفل الموبايل أو نزل التطبيق يشتغل في الخلفية»).
  */
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { clipVoice } from './oneVoice';
 import { listenController } from './quranListen';
 
 export type RiyadhAudioState = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
@@ -57,6 +58,7 @@ export async function playRiyadhAudio(url: string, now: RiyadhNowPlaying): Promi
   // A recitation left playing in the background gives way: never two voices.
   const quran = listenController();
   if (quran.state().active) quran.stop();
+  clipVoice.hush();
   emit('loading');
   try {
     await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => undefined);
