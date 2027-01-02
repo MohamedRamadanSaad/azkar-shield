@@ -2,7 +2,9 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ageOn, birthOf, EMPTY_FORM, fullPhone, joinProblems, phoneProblem, tidyName, type JoinForm } from '../../domain/academy';
-import { APP_URL, circlesFor, PERMS, type ManagedStudent, type Panel, type Perm, type StaffMember } from '../../domain/academyManage';
+import { APP_PAGE, PLAY_PAGE } from '../../domain/store';
+import { IPHONE } from '../../phone';
+import { circlesFor, PERMS, type ManagedStudent, type Panel, type Perm, type StaffMember } from '../../domain/academyManage';
 import { dateKey } from '../../domain/sessions';
 import { academyText as A } from '../../i18n/academy';
 import { useApp } from '../../state/AppState';
@@ -60,7 +62,7 @@ export function StaffPage({ role }: { role: 'teacher' | 'super' }) {
   );
 }
 
-const invite = (name: string, phone: string, role: 'teacher' | 'super', academy: string) => openWhatsApp(phone, A.manage.staff.inviteText(name, academy, A.manage.staff.roles[role], APP_URL));
+const invite = (name: string, phone: string, role: 'teacher' | 'super', academy: string) => openWhatsApp(phone, A.manage.staff.inviteText(name, academy, A.manage.staff.roles[role], IPHONE ? APP_PAGE : PLAY_PAGE));
 
 function Who({ value, onChange }: { value: '' | 'm' | 'f'; onChange: (v: '' | 'm' | 'f') => void }) {
   const { tokens: c } = useUi();

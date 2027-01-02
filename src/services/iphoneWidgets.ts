@@ -37,7 +37,7 @@ export const IPHONE_WIDGETS: Readonly<Record<string, readonly WidgetFamily[]>> =
 export const IPHONE_SIZES: Readonly<Record<WidgetFamily, readonly [number, number]>> = { small: [158, 158], medium: [338, 158], large: [338, 354] };
 
 /** The countdown's digits, as the app writes them in each language. */
-const DIGITS: Partial<Record<Lang, string>> = { ar: 'ar_SA@numbers=arab', ur: 'ur_PK@numbers=arabext' };
+const DIGITS: Partial<Record<Lang, string>> = { ar: 'ar_SA@numbers=arab' };
 
 const HOUR = 3_600_000;
 /** Every change of the picture, the sun's place in the sky included, for a day and a half; then each prayer, for five days. */
