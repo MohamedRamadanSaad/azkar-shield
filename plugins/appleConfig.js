@@ -78,6 +78,7 @@ function appleConfig(config, build, version) {
         const change = CHANGES[nameOf(p)];
         return change ? [nameOf(p), change((Array.isArray(p) && p[1]) || {})] : p;
       }),
+      './plugins/withOnnxPod',
       ['expo-sensors', { motionPermission: PURPOSES.ar.NSMotionUsageDescription }],
     ],
   };

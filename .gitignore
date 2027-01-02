@@ -40,6 +40,9 @@ yarn-error.*
 /ios
 /android
 
+# ONNX Runtime for the iPhone (scripts/ios/onnxruntime.sh)
+.ios-pods/
+
 # Generated native projects (npx expo prebuild / run:android)
 /android
 /ios
