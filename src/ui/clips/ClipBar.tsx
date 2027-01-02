@@ -49,7 +49,8 @@ export function ClipBar({ onShow }: { onShow: (at?: ClipsAt) => void }) {
 
 const styles = StyleSheet.create({
   bar: { marginHorizontal: 12, marginBottom: 8, borderRadius: 18, borderWidth: 1, overflow: 'hidden' },
-  rail: { height: 3 },
+  // As the wave of its card: from the left in every language.
+  rail: { height: 3, direction: 'ltr' },
   done: { height: 3 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingStart: 10, paddingEnd: 4 },
   play: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
