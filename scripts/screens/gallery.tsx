@@ -638,7 +638,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
   // As AppShell: «برامجي» has its title, the back button and «المهملات» beside dark mode (21 Dec).
   const talibList = page.startsWith('talib-programs');
   const decorNow = useDecorNow(false, new Date());
-  const stage = useStage({ now: NOW, home: tab === 'home' && page.startsWith('home-stage'), busy: false, rtl, onOpen: noop });
+  const stage = useStage({ now: NOW, home: tab === 'home' && page.startsWith('home-stage'), busy: false, rtl, words: { article: LETTERS_TEXT[uiLang].fresh, bell: t.topBar.alerts }, onOpen: noop });
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
       {/* As AppShell: the pattern behind every page but the mushaf's paper. */}

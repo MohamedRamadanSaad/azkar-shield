@@ -251,6 +251,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     home: atHome,
     busy: covered || !!adhanFor || moreOpen || !settings.onboarded || !settings.tourSeen || tour || !!win || party.on || party.waiting || fan || beadsList,
     rtl,
+    words: { article: LETTERS_TEXT[settings.language].fresh, bell: t.topBar.alerts },
     onOpen: (to) => ('letter' in to ? go({ name: 'letter', id: to.letter, back: { name: 'home' } }) : void Linking.openURL(to.link).catch(() => undefined)),
   });
   useEffect(() => {

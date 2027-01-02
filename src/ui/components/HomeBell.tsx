@@ -30,7 +30,7 @@ import { Chevron } from './Chevron';
 import { ColorTile } from './ColorTile';
 import { useCountdown } from './LiveCountdown';
 import { shapeOf, useClock } from '../cycle';
-import { useTouched } from '../stage/bus';
+import { touch, useTouched } from '../stage/bus';
 import { spot } from '../tour/spots';
 import { useReducedMotion } from '../useBreath';
 
@@ -108,6 +108,9 @@ function BellOf({ onOpenAzkar, onOpenTalib, talibWaits }: Props & { talibWaits: 
       onPress: () => onOpenAzkar(kind),
     });
   if (talibWaits && onOpenTalib) warnings.push({ key: 'talib', title: t.talib.notDone, action: t.talib.notDoneGo, onPress: onOpenTalib });
+  const waits = JSON.stringify(warnings.map(({ key, title }) => ({ key, title })));
+  useEffect(() => touch({ waits: JSON.parse(waits) as { key: string; title: string }[] }), [waits]);
+  useEffect(() => () => touch({ waits: [] }), []);
   return <Bell warnings={warnings} />;
 }
 
@@ -128,7 +131,7 @@ export function Bell({ warnings }: { readonly warnings: readonly Warning[] }) {
   const moving = count > 0 && !still && active;
   const fade = useClock(moving, BADGE_FADE_MS).interpolate(FADE);
   // A new warning swings it again, and the hand of the sheikh of «الإعلان المتحرك».
-  const { rang } = useTouched();
+  const { rang, asked } = useTouched();
   const rotate = useClock(moving, SWING_MS + SWING_GAP_MS, SWING_TIMES, count + 100 * rang).interpolate(SWING);
 
   useEffect(() => {
@@ -140,18 +143,22 @@ export function Bell({ warnings }: { readonly warnings: readonly Warning[] }) {
     if (count === 0) setOpen(false);
   }, [count]);
 
+  const show = () => {
+    const node = ref.current;
+    node?.measureInWindow?.((x: number, y: number, w: number, h: number) => setAnchor({ x, y, w, h }));
+    setOpen(true);
+  };
+  const first = useRef(asked);
+  useEffect(() => {
+    if (asked !== first.current) show();
+  }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (count === 0) return null;
   const label = t.topBar.alertsA11y(f.num(count));
   const panelW = Math.min(300, screenW - 24);
   // Under the bell, kept on the screen.
   const left = anchor ? Math.max(12, Math.min(screenW - panelW - 12, anchor.x + anchor.w / 2 - panelW / 2)) : 12;
   const caret = anchor ? Math.max(14, Math.min(panelW - 26, anchor.x + anchor.w / 2 - left - 7)) : panelW / 2;
-  const show = () => {
-    const node = ref.current;
-    node?.measureInWindow?.((x: number, y: number, w: number, h: number) => setAnchor({ x, y, w, h }));
-    setOpen(true);
-  };
-
   return (
     <>
       <Pressable ref={place} collapsable={false} testID="home-bell" accessibilityRole="button" accessibilityLabel={label} onPress={show} style={styles.btn} hitSlop={4}>
